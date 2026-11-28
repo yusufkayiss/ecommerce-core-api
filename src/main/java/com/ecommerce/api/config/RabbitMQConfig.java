@@ -1,10 +1,9 @@
 package com.ecommerce.api.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.fasterxml.jackson.databind.SerializationFeature;
 import org.springframework.amqp.core.*;
-import org.springframework.amqp.rabbit.connection.ConnectionFactory;
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.amqp.support.converter.Jackson2JavaTypeMapper;
 import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
 import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.context.annotation.Bean;
@@ -22,7 +21,13 @@ public class RabbitMQConfig {
     public static final String EXCHANGE_ORDER_DLX = "order.dlx";
     public static final String ROUTING_KEY_ORDER_DLQ = "order.created.dlq.routingKey";
 
-    // Ana Kuyruk (İşlenemeyen mesajlar varsayılan olarak DLX'e yönlendirilir)
+    // Ödeme Eventleri (payment-service'ten gelenler)
+    public static final String EXCHANGE_PAYMENT = "payment.exchange";
+    public static final String QUEUE_PAYMENT_COMPLETED = "payment.completed.queue";
+    public static final String ROUTING_KEY_PAYMENT_COMPLETED = "payment.completed";
+    public static final String QUEUE_PAYMENT_FAILED = "payment.failed.queue";
+    public static final String ROUTING_KEY_PAYMENT_FAILED = "payment.failed";
+
     @Bean
     public Queue orderCreatedQueue() {
         return QueueBuilder.durable(QUEUE_ORDER_CREATED)
@@ -63,10 +68,46 @@ public class RabbitMQConfig {
                 .with(ROUTING_KEY_ORDER_DLQ);
     }
 
+    // --- Payment Exchange & Kuyrukları ---
+    @Bean
+    public TopicExchange paymentExchange() {
+        return new TopicExchange(EXCHANGE_PAYMENT);
+    }
+
+    @Bean
+    public Queue paymentCompletedQueue() {
+        return QueueBuilder.durable(QUEUE_PAYMENT_COMPLETED).build();
+    }
+
+    @Bean
+    public Binding paymentCompletedBinding(Queue paymentCompletedQueue, TopicExchange paymentExchange) {
+        return BindingBuilder
+                .bind(paymentCompletedQueue)
+                .to(paymentExchange)
+                .with(ROUTING_KEY_PAYMENT_COMPLETED);
+    }
+
+    @Bean
+    public Queue paymentFailedQueue() {
+        return QueueBuilder.durable(QUEUE_PAYMENT_FAILED).build();
+    }
+
+    @Bean
+    public Binding paymentFailedBinding(Queue paymentFailedQueue, TopicExchange paymentExchange) {
+        return BindingBuilder
+                .bind(paymentFailedQueue)
+                .to(paymentExchange)
+                .with(ROUTING_KEY_PAYMENT_FAILED);
+    }
+
     @Bean
     public MessageConverter jsonMessageConverter() {
         ObjectMapper objectMapper = new ObjectMapper();
-        objectMapper.registerModule(new JavaTimeModule());
-        return new Jackson2JsonMessageConverter(objectMapper);
+        objectMapper.findAndRegisterModules();
+        objectMapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+
+        Jackson2JsonMessageConverter converter = new Jackson2JsonMessageConverter(objectMapper);
+        converter.setTypePrecedence(Jackson2JavaTypeMapper.TypePrecedence.INFERRED);
+        return converter;
     }
 }

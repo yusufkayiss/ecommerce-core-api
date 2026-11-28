@@ -27,8 +27,8 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -64,10 +64,10 @@ public class OrderServiceImpl implements OrderService {
 
     private OrderResponse executeCreateOrder(Long userId) {
         Cart cart = cartRepository.findByUserId(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("Sepet bulunamadÄ±"));
+                .orElseThrow(() -> new ResourceNotFoundException("Sepet bulunamadı"));
 
         if (cart.getItems().isEmpty()) {
-            throw new RuntimeException("BoÅŸ sepet ile sipariÅŸ oluÅŸturulamaz");
+            throw new RuntimeException("Boş sepet ile sipariş oluşturulamaz");
         }
 
         Order order = Order.builder()
@@ -85,7 +85,7 @@ public class OrderServiceImpl implements OrderService {
                 throw new RuntimeException("Stok yetersiz: " + product.getName());
             }
 
-            // Stok DÃ¼ÅŸÃ¼rme
+            // Stok Düşürme
             product.setStockQuantity(product.getStockQuantity() - cartItem.getQuantity());
             productRepository.save(product);
 
@@ -109,7 +109,7 @@ public class OrderServiceImpl implements OrderService {
         cart.getItems().clear();
         cartRepository.save(cart);
 
-        // Transactional Outbox: SipariÅŸ ile aynÄ± DB transaction'Ä±nda Outbox tablosuna kayÄ±t
+        // Transactional Outbox: Sipariş ile aynı DB transaction'ında Outbox tablosuna kayıt
         OrderCreatedEvent orderCreatedEvent = new OrderCreatedEvent(
                 savedOrder.getId(),
                 savedOrder.getUser().getEmail(),
@@ -161,7 +161,7 @@ public class OrderServiceImpl implements OrderService {
         try {
             return objectMapper.writeValueAsString(event);
         } catch (JsonProcessingException e) {
-            throw new IllegalStateException("Outbox event JSON formatÄ±na dÃ¶nÃ¼ÅŸtÃ¼rÃ¼lemedi", e);
+            throw new IllegalStateException("Outbox event JSON formatına dönüştürülemedi", e);
         }
     }
 
@@ -169,10 +169,10 @@ public class OrderServiceImpl implements OrderService {
     @Transactional(readOnly = true)
     public OrderResponse getOrderById(Long userId, Long orderId) {
         Order order = orderRepository.findById(orderId)
-                .orElseThrow(() -> new ResourceNotFoundException("SipariÅŸ bulunamadÄ±: " + orderId));
+                .orElseThrow(() -> new ResourceNotFoundException("Sipariş bulunamadı: " + orderId));
 
         if (!order.getUser().getId().equals(userId)) {
-            throw new RuntimeException("Bu sipariÅŸi gÃ¶rÃ¼ntÃ¼leme yetkiniz yok");
+            throw new RuntimeException("Bu siparişi görüntüleme yetkiniz yok");
         }
 
         return mapToResponse(order);
@@ -191,11 +191,55 @@ public class OrderServiceImpl implements OrderService {
     @Transactional
     public OrderResponse updateOrderStatus(Long orderId, OrderStatus status) {
         Order order = orderRepository.findById(orderId)
-                .orElseThrow(() -> new ResourceNotFoundException("SipariÅŸ bulunamadÄ±: " + orderId));
+                .orElseThrow(() -> new ResourceNotFoundException("Sipariş bulunamadı: " + orderId));
 
         order.setStatus(status);
         Order updatedOrder = orderRepository.save(order);
         return mapToResponse(updatedOrder);
+    }
+
+    @Override
+    @Transactional
+    public void completeOrderPayment(Long orderId) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Sipariş bulunamadı: " + orderId));
+
+        if (order.getStatus() == OrderStatus.COMPLETED) {
+            return;
+        }
+
+        if (order.getStatus() == OrderStatus.CANCELLED) {
+            throw new IllegalStateException("İptal edilmiş sipariş tamamlanamaz: " + orderId);
+        }
+
+        order.setStatus(OrderStatus.COMPLETED);
+        orderRepository.save(order);
+    }
+
+    @Override
+    @Transactional
+    public void cancelOrderAndRestoreStock(Long orderId, String reason) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Sipariş bulunamadı: " + orderId));
+
+        if (order.getStatus() == OrderStatus.CANCELLED) {
+            return;
+        }
+
+        if (order.getStatus() == OrderStatus.COMPLETED) {
+            throw new IllegalStateException("Tamamlanmış sipariş iptal edilemez: " + orderId);
+        }
+
+        for (OrderItem item : order.getItems()) {
+            Product product = item.getProduct();
+            product.setStockQuantity(product.getStockQuantity() + item.getQuantity());
+            productRepository.save(product);
+        }
+
+        order.setStatus(OrderStatus.CANCELLED);
+        orderRepository.save(order);
+
+        evictProductCaches();
     }
 
     private OrderResponse mapToResponse(Order order) {

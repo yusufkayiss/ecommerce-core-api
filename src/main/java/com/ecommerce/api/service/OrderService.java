@@ -16,4 +16,8 @@ public interface OrderService {
     List<OrderResponse> getUserOrders(Long userId);
 
     OrderResponse updateOrderStatus(Long orderId, OrderStatus status);
+
+    void completeOrderPayment(Long orderId);
+
+    void cancelOrderAndRestoreStock(Long orderId, String reason);
 }
