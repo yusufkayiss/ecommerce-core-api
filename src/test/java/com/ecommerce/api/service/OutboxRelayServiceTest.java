@@ -19,6 +19,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
@@ -67,7 +68,8 @@ class OutboxRelayServiceTest {
         verify(orderEventProducer).publish(
                 eq(RabbitMQConfig.EXCHANGE_ORDER),
                 eq(RabbitMQConfig.ROUTING_KEY_ORDER_CREATED),
-                any(OrderCreatedEvent.class)
+                any(OrderCreatedEvent.class),
+                anyMap()
         );
         assertEquals(OutboxStatus.PUBLISHED, outboxEvent.getStatus());
         assertNotNull(outboxEvent.getPublishedAt());
@@ -96,7 +98,7 @@ class OutboxRelayServiceTest {
         when(outboxEventRepository.findTop50ByStatusOrderByCreatedAtAsc(OutboxStatus.PENDING))
                 .thenReturn(List.of(outboxEvent));
         doThrow(new RuntimeException("RabbitMQ connection refused"))
-                .when(orderEventProducer).publish(any(), any(), any());
+                .when(orderEventProducer).publish(any(), any(), any(), anyMap());
 
         outboxRelayService.processPendingEvents();
 
@@ -128,7 +130,7 @@ class OutboxRelayServiceTest {
         when(outboxEventRepository.findTop50ByStatusOrderByCreatedAtAsc(OutboxStatus.PENDING))
                 .thenReturn(List.of(outboxEvent));
         doThrow(new RuntimeException("Broker down"))
-                .when(orderEventProducer).publish(any(), any(), any());
+                .when(orderEventProducer).publish(any(), any(), any(), anyMap());
 
         outboxRelayService.processPendingEvents();
 

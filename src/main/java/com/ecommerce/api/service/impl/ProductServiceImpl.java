@@ -7,6 +7,7 @@ import com.ecommerce.api.entity.Product;
 import com.ecommerce.api.exception.ResourceNotFoundException;
 import com.ecommerce.api.repository.CategoryRepository;
 import com.ecommerce.api.repository.ProductRepository;
+import com.ecommerce.api.search.service.ProductSearchService;
 import com.ecommerce.api.service.ProductService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
@@ -22,6 +23,7 @@ public class ProductServiceImpl implements ProductService {
 
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
+    private final ProductSearchService productSearchService;
 
     @Override
     @Transactional
@@ -44,6 +46,7 @@ public class ProductServiceImpl implements ProductService {
                 .build();
 
         Product savedProduct = productRepository.save(product);
+        productSearchService.indexProduct(savedProduct);
         return mapToResponse(savedProduct);
     }
 
@@ -98,6 +101,7 @@ public class ProductServiceImpl implements ProductService {
         product.setCategory(category);
 
         Product updatedProduct = productRepository.save(product);
+        productSearchService.indexProduct(updatedProduct);
         return mapToResponse(updatedProduct);
     }
 
@@ -109,6 +113,7 @@ public class ProductServiceImpl implements ProductService {
             throw new ResourceNotFoundException("Ürün bulunamadı: " + id);
         }
         productRepository.deleteById(id);
+        productSearchService.deleteProductFromIndex(id);
     }
 
     private ProductResponse mapToResponse(Product product) {

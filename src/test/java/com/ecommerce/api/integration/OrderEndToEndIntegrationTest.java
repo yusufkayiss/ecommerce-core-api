@@ -18,6 +18,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.amqp.core.MessagePostProcessor;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -64,7 +65,6 @@ class OrderEndToEndIntegrationTest extends AbstractIntegrationTest {
     @Autowired
     private OutboxRelayService outboxRelayService;
 
-    // RabbitTemplate'i Spy olarak işaretliyoruz. Gerçek metod çalışır, ancak çağrıları yakalayabiliriz.
     @SpyBean
     private RabbitTemplate rabbitTemplate;
 
@@ -159,20 +159,20 @@ class OrderEndToEndIntegrationTest extends AbstractIntegrationTest {
         assertThat(remainingPending).noneMatch(e -> e.getAggregateId().equals(String.valueOf(createdOrderId)));
 
         // 7. SpyBean üzerinden RabbitMQ'ya mesajın gerçekten atıldığını doğrula.
-        // Consumer çalışıp mesajı tüketebilir, sorun değil. Biz "gönderim" işlemini yakalıyoruz.
         ArgumentCaptor<Object> messageCaptor = ArgumentCaptor.forClass(Object.class);
-        
+
         verify(rabbitTemplate, timeout(5000).atLeastOnce()).convertAndSend(
                 eq(RabbitMQConfig.EXCHANGE_ORDER),
                 eq(RabbitMQConfig.ROUTING_KEY_ORDER_CREATED),
-                messageCaptor.capture()
+                messageCaptor.capture(),
+                any(MessagePostProcessor.class)
         );
 
         // Gönderilen mesajın içeriğini (payload) kontrol et
         Object sentMessage = messageCaptor.getValue();
         assertThat(sentMessage).isNotNull();
         String payloadString = sentMessage.toString();
-        
+
         // Mesaj payload'u (JSON veya nesne fark etmez) Order ID ve tutarı barındırmalı
         assertThat(payloadString).contains(String.valueOf(createdOrderId));
         assertThat(payloadString).contains("3000.00");

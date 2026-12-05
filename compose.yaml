@@ -36,6 +36,7 @@ services:
       - RABBITMQ_PORT=5672
       - RABBITMQ_USERNAME=guest
       - RABBITMQ_PASSWORD=guest
+      - ELASTICSEARCH_URIS=http://elasticsearch:9200
       - ZIPKIN_ENDPOINT=http://zipkin:9411/api/v2/spans
       - JWT_SECRET_KEY=${JWT_SECRET_KEY:-REMOVED_EXAMPLE_SECRET}
     depends_on:
@@ -44,6 +45,8 @@ services:
       redis:
         condition: service_healthy
       rabbitmq:
+        condition: service_healthy
+      elasticsearch:
         condition: service_healthy
       zipkin:
         condition: service_started
@@ -118,6 +121,25 @@ services:
     networks:
       - ecommerce-network
 
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.11.3
+    container_name: ecommerce-elasticsearch
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    ports:
+      - "9200:9200"
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - ecommerce-network
+
   zipkin:
     image: openzipkin/zipkin:3
     container_name: ecommerce-zipkin
@@ -153,12 +175,12 @@ services:
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
     depends_on:
       - prometheus
-      - zipkin
     networks:
       - ecommerce-network
 
 volumes:
   postgres_data:
+  elasticsearch_data:
   grafana_data:
 
 networks:

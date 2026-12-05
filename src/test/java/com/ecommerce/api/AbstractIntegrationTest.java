@@ -22,10 +22,17 @@ public abstract class AbstractIntegrationTest {
     static final RabbitMQContainer RABBITMQ =
             new RabbitMQContainer(DockerImageName.parse("rabbitmq:3.13-management-alpine"));
 
+    static final GenericContainer<?> ELASTICSEARCH =
+            new GenericContainer<>(DockerImageName.parse("docker.elastic.co/elasticsearch/elasticsearch:8.11.3"))
+                    .withExposedPorts(9200)
+                    .withEnv("discovery.type", "single-node")
+                    .withEnv("xpack.security.enabled", "false");
+
     static {
         POSTGRES.start();
         REDIS.start();
         RABBITMQ.start();
+        ELASTICSEARCH.start();
     }
 
     @DynamicPropertySource
@@ -41,5 +48,8 @@ public abstract class AbstractIntegrationTest {
         registry.add("spring.rabbitmq.port", RABBITMQ::getAmqpPort);
         registry.add("spring.rabbitmq.username", RABBITMQ::getAdminUsername);
         registry.add("spring.rabbitmq.password", RABBITMQ::getAdminPassword);
+
+        registry.add("spring.elasticsearch.uris",
+                () -> "http://" + ELASTICSEARCH.getHost() + ":" + ELASTICSEARCH.getMappedPort(9200));
     }
 }

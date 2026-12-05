@@ -7,6 +7,7 @@ import com.ecommerce.api.entity.Product;
 import com.ecommerce.api.exception.ResourceNotFoundException;
 import com.ecommerce.api.repository.CategoryRepository;
 import com.ecommerce.api.repository.ProductRepository;
+import com.ecommerce.api.search.service.ProductSearchService;
 import com.ecommerce.api.service.impl.ProductServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -33,6 +34,9 @@ class ProductServiceImplTest {
 
     @Mock
     private CategoryRepository categoryRepository;
+
+    @Mock
+    private ProductSearchService productSearchService;
 
     @InjectMocks
     private ProductServiceImpl productService;
@@ -107,7 +111,7 @@ class ProductServiceImplTest {
     }
 
     @Test
-    @DisplayName("createProduct - Başarılı ürün kaydı")
+    @DisplayName("createProduct - Başarılı ürün kaydı ve Elasticsearch indeksleme")
     void createProduct_WhenValidRequest_ShouldSaveAndReturnResponse() {
         when(productRepository.existsBySku(createRequest.getSku())).thenReturn(false);
         when(categoryRepository.findById(1L)).thenReturn(Optional.of(category));
@@ -118,6 +122,7 @@ class ProductServiceImplTest {
         assertThat(response).isNotNull();
         assertThat(response.getSku()).isEqualTo("LAP-12345");
         verify(productRepository, times(1)).save(any(Product.class));
+        verify(productSearchService, times(1)).indexProduct(product);
     }
 
     @Test
@@ -130,15 +135,17 @@ class ProductServiceImplTest {
                 .hasMessageContaining("Bu SKU koduna sahip bir ürün zaten mevcut");
 
         verify(productRepository, never()).save(any(Product.class));
+        verify(productSearchService, never()).indexProduct(any());
     }
 
     @Test
-    @DisplayName("deleteProduct - Ürün varsa başarıyla silmeli")
+    @DisplayName("deleteProduct - Ürün varsa veritabanından ve Elasticsearch indeksinden silmeli")
     void deleteProduct_WhenProductExists_ShouldDelete() {
         when(productRepository.existsById(1L)).thenReturn(true);
 
         productService.deleteProduct(1L);
 
         verify(productRepository, times(1)).deleteById(1L);
+        verify(productSearchService, times(1)).deleteProductFromIndex(1L);
     }
 }
