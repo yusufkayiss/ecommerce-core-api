@@ -9,6 +9,8 @@ import com.ecommerce.api.repository.ProductRepository;
 import com.ecommerce.api.search.document.ProductDocument;
 import com.ecommerce.api.search.repository.ProductSearchRepository;
 import com.ecommerce.api.search.service.ProductSearchService;
+import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
+import io.github.resilience4j.retry.annotation.Retry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -35,24 +37,30 @@ public class ProductSearchServiceImpl implements ProductSearchService {
     private final ElasticsearchOperations elasticsearchOperations;
 
     @Override
+    @Retry(name = "elasticsearchSync")
+    @CircuitBreaker(name = "elasticsearchSync", fallbackMethod = "indexProductFallback")
     public void indexProduct(Product product) {
-        try {
-            ProductDocument document = mapToDocument(product);
-            productSearchRepository.save(document);
-            log.info("Ürün Elasticsearch'e indekslendi. productId={}", product.getId());
-        } catch (Exception e) {
-            log.error("Ürün Elasticsearch'e indekslenemedi (ana işlem devam ediyor). productId={}", product.getId(), e);
-        }
+        ProductDocument document = mapToDocument(product);
+        productSearchRepository.save(document);
+        log.info("Ürün Elasticsearch'e indekslendi. productId={}", product.getId());
+    }
+
+    public void indexProductFallback(Product product, Throwable throwable) {
+        log.warn("[RESILIENCE4J FALLBACK] Ürün Elasticsearch'e indekslenemedi (ana PostgreSQL işlemi korundu). productId={}, sebep={}",
+                product.getId(), throwable.getMessage());
     }
 
     @Override
+    @Retry(name = "elasticsearchSync")
+    @CircuitBreaker(name = "elasticsearchSync", fallbackMethod = "deleteProductFromIndexFallback")
     public void deleteProductFromIndex(Long productId) {
-        try {
-            productSearchRepository.deleteById(String.valueOf(productId));
-            log.info("Ürün Elasticsearch indeksinden silindi. productId={}", productId);
-        } catch (Exception e) {
-            log.error("Ürün Elasticsearch indeksinden silinemedi. productId={}", productId, e);
-        }
+        productSearchRepository.deleteById(String.valueOf(productId));
+        log.info("Ürün Elasticsearch indeksinden silindi. productId={}", productId);
+    }
+
+    public void deleteProductFromIndexFallback(Long productId, Throwable throwable) {
+        log.warn("[RESILIENCE4J FALLBACK] Ürün Elasticsearch indeksinden silinemedi. productId={}, sebep={}",
+                productId, throwable.getMessage());
     }
 
     @Override
@@ -72,6 +80,7 @@ public class ProductSearchServiceImpl implements ProductSearchService {
     }
 
     @Override
+    @CircuitBreaker(name = "elasticsearchSearch", fallbackMethod = "searchProductsFallback")
     public Page<ProductResponse> searchProducts(
             String keyword,
             Long categoryId,
@@ -137,6 +146,29 @@ public class ProductSearchServiceImpl implements ProductSearchService {
         return new PageImpl<>(content, pageable, searchHits.getTotalHits());
     }
 
+    @Transactional(readOnly = true)
+    public Page<ProductResponse> searchProductsFallback(
+            String keyword,
+            Long categoryId,
+            BigDecimal minPrice,
+            BigDecimal maxPrice,
+            Boolean inStockOnly,
+            Pageable pageable,
+            Throwable throwable
+    ) {
+        log.warn("[RESILIENCE4J FALLBACK] Elasticsearch arama devre dışı, PostgreSQL fallback devreye girdi. sebep={}",
+                throwable.getMessage());
+
+        return productRepository.searchFallback(
+                keyword,
+                categoryId,
+                minPrice,
+                maxPrice,
+                Boolean.TRUE.equals(inStockOnly),
+                pageable
+        ).map(this::mapEntityToResponse);
+    }
+
     private ProductDocument mapToDocument(Product product) {
         return ProductDocument.builder()
                 .id(String.valueOf(product.getId()))
@@ -160,6 +192,21 @@ public class ProductSearchServiceImpl implements ProductSearchService {
                 .sku(doc.getSku())
                 .categoryId(doc.getCategoryId())
                 .categoryName(doc.getCategoryName())
+                .build();
+    }
+
+    private ProductResponse mapEntityToResponse(Product product) {
+        return ProductResponse.builder()
+                .id(product.getId())
+                .name(product.getName())
+                .description(product.getDescription())
+                .price(product.getPrice())
+                .stockQuantity(product.getStockQuantity())
+                .sku(product.getSku())
+                .categoryId(product.getCategory().getId())
+                .categoryName(product.getCategory().getName())
+                .createdAt(product.getCreatedAt())
+                .updatedAt(product.getUpdatedAt())
                 .build();
     }
 }

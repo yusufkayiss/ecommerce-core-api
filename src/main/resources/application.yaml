@@ -47,18 +47,83 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics,prometheus
+        include: health,info,metrics,prometheus,circuitbreakers,circuitbreakerevents,retries,timelimiters
   endpoint:
     health:
       show-details: always
       probes:
         enabled: true
+  health:
+    circuitbreakers:
+      enabled: true
   tracing:
     sampling:
       probability: 0.0
   zipkin:
     tracing:
       endpoint: ""
+
+resilience4j:
+  retry:
+    retryAspectOrder: 2
+    configs:
+      default:
+        maxAttempts: 3
+        waitDuration: 500ms
+        enableExponentialBackoff: true
+        exponentialBackoffMultiplier: 2
+    instances:
+      elasticsearchSync:
+        baseConfig: default
+        maxAttempts: 2
+        waitDuration: 300ms
+      paymentService:
+        baseConfig: default
+        maxAttempts: 3
+        waitDuration: 500ms
+
+  circuitbreaker:
+    circuitBreakerAspectOrder: 1
+    configs:
+      default:
+        registerHealthIndicator: true
+        slidingWindowType: COUNT_BASED
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        failureRateThreshold: 50
+        slowCallRateThreshold: 50
+        slowCallDurationThreshold: 2s
+        waitDurationInOpenState: 10s
+        permittedNumberOfCallsInHalfOpenState: 3
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+    instances:
+      elasticsearchSearch:
+        baseConfig: default
+        slidingWindowSize: 6
+        minimumNumberOfCalls: 3
+        waitDurationInOpenState: 15s
+      elasticsearchSync:
+        baseConfig: default
+        slidingWindowSize: 6
+        minimumNumberOfCalls: 3
+        waitDurationInOpenState: 15s
+      paymentService:
+        baseConfig: default
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        failureRateThreshold: 50
+        waitDurationInOpenState: 20s
+
+  timelimiter:
+    timeLimiterAspectOrder: 3
+    configs:
+      default:
+        timeoutDuration: 3s
+        cancelRunningFuture: true
+    instances:
+      paymentService:
+        baseConfig: default
+        timeoutDuration: 3s
 
 logging:
   pattern:

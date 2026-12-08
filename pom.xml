@@ -15,6 +15,7 @@
   <properties>
     <java.version>17</java.version>
     <testcontainers.version>1.20.4</testcontainers.version>
+    <resilience4j.version>2.2.0</resilience4j.version>
   </properties>
   <dependencies>
     <dependency>
@@ -64,6 +65,16 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-amqp</artifactId>
+    </dependency>
+    <!-- Resilience4j & AOP (Circuit Breaker, Retry, TimeLimiter) -->
+    <dependency>
+      <groupId>io.github.resilience4j</groupId>
+      <artifactId>resilience4j-spring-boot3</artifactId>
+      <version>${resilience4j.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-aop</artifactId>
     </dependency>
     <!-- Swagger UI / OpenAPI Documentation -->
     <dependency>
