@@ -1,4 +1,4 @@
-package service.impl;
+package com.ecommerce.api.service.impl;
 
 import com.ecommerce.api.dto.request.CreateProductRequest;
 import com.ecommerce.api.dto.response.ProductResponse;
@@ -8,7 +8,6 @@ import com.ecommerce.api.exception.ResourceNotFoundException;
 import com.ecommerce.api.repository.CategoryRepository;
 import com.ecommerce.api.repository.ProductRepository;
 import com.ecommerce.api.search.service.ProductSearchService;
-import com.ecommerce.api.service.impl.ProductServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
