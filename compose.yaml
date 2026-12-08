@@ -38,6 +38,7 @@ services:
       - RABBITMQ_PASSWORD=guest
       - ELASTICSEARCH_URIS=http://elasticsearch:9200
       - ZIPKIN_ENDPOINT=http://zipkin:9411/api/v2/spans
+      - TRACING_PROBABILITY=1.0
       - JWT_SECRET_KEY=${JWT_SECRET_KEY:-REMOVED_EXAMPLE_SECRET}
     depends_on:
       postgres:
@@ -162,6 +163,30 @@ services:
     networks:
       - ecommerce-network
 
+  loki:
+    image: grafana/loki:3.3.0
+    container_name: ecommerce-loki
+    ports:
+      - "3100:3100"
+    command: -config.file=/etc/loki/local-config.yaml
+    volumes:
+      - ./monitoring/loki-config.yml:/etc/loki/local-config.yaml:ro
+      - loki_data:/loki
+    networks:
+      - ecommerce-network
+
+  promtail:
+    image: grafana/promtail:3.3.0
+    container_name: ecommerce-promtail
+    command: -config.file=/etc/promtail/config.yml
+    volumes:
+      - ./monitoring/promtail-config.yml:/etc/promtail/config.yml:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      - loki
+    networks:
+      - ecommerce-network
+
   grafana:
     image: grafana/grafana:11.3.0
     container_name: ecommerce-grafana
@@ -175,6 +200,8 @@ services:
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
     depends_on:
       - prometheus
+      - loki
+      - zipkin
     networks:
       - ecommerce-network
 
@@ -182,6 +209,7 @@ volumes:
   postgres_data:
   elasticsearch_data:
   grafana_data:
+  loki_data:
 
 networks:
   ecommerce-network:

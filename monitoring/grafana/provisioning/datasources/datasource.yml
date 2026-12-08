@@ -3,6 +3,7 @@ apiVersion: 1
 datasources:
   - name: Prometheus
     type: prometheus
+    uid: prometheus
     access: proxy
     url: http://prometheus:9090
     isDefault: true
@@ -10,6 +11,27 @@ datasources:
 
   - name: Zipkin
     type: zipkin
+    uid: zipkin
     access: proxy
     url: http://zipkin:9411
     editable: true
+    jsonData:
+      tracesToLogsV2:
+        datasourceUid: loki
+        spanStartTimeShift: '-1m'
+        spanEndTimeShift: '1m'
+        filterByTraceID: true
+        filterBySpanID: false
+
+  - name: Loki
+    type: loki
+    uid: loki
+    access: proxy
+    url: http://loki:3100
+    editable: true
+    jsonData:
+      derivedFields:
+        - datasourceUid: zipkin
+          matcherRegex: '\[[^,]*,([a-f0-9]{16,32}),'
+          name: TraceID
+          url: '$${__value.raw}'

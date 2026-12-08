@@ -58,10 +58,10 @@ management:
       enabled: true
   tracing:
     sampling:
-      probability: 0.0
+      probability: ${TRACING_PROBABILITY:1.0}
   zipkin:
     tracing:
-      endpoint: ""
+      endpoint: ${ZIPKIN_ENDPOINT:http://localhost:9411/api/v2/spans}
 
 resilience4j:
   retry:
