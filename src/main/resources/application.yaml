@@ -1,4 +1,9 @@
+server:
+  shutdown: graceful
+
 spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
   application:
     name: ecommerce-core-api
   jackson:
@@ -53,7 +58,16 @@ management:
       show-details: always
       probes:
         enabled: true
+      group:
+        liveness:
+          include: livenessState,ping
+        readiness:
+          include: readinessState,db,redis,rabbit
   health:
+    livenessstate:
+      enabled: true
+    readinessstate:
+      enabled: true
     circuitbreakers:
       enabled: true
   tracing:
