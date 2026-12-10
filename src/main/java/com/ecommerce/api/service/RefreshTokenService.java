@@ -1,18 +1,10 @@
 package com.ecommerce.api.service;
 
-import com.ecommerce.api.entity.RefreshToken;
-
-import java.util.Optional;
+import com.ecommerce.api.dto.response.TokenRefreshResponse;
 
 public interface RefreshTokenService {
-
-    Optional<RefreshToken> findByToken(String token);
-
-    RefreshToken createRefreshToken(Long userId);
-
-    RefreshToken verifyExpiration(RefreshToken token);
-
-    int deleteByUserId(Long userId);
-
-    int deleteByToken(String token);
+    String createRefreshToken(Long userId);
+    TokenRefreshResponse rotateRefreshToken(String oldRefreshToken);
+    void revokeToken(String refreshToken);
+    void revokeAllUserTokens(Long userId);
 }

@@ -6,11 +6,10 @@ import com.ecommerce.api.dto.request.RegisterRequest;
 import com.ecommerce.api.dto.request.TokenRefreshRequest;
 import com.ecommerce.api.dto.response.AuthenticationResponse;
 import com.ecommerce.api.dto.response.TokenRefreshResponse;
-import com.ecommerce.api.entity.RefreshToken;
 import com.ecommerce.api.entity.Role;
 import com.ecommerce.api.entity.User;
+import com.ecommerce.api.exception.BadRequestException;
 import com.ecommerce.api.exception.ResourceNotFoundException;
-import com.ecommerce.api.exception.TokenRefreshException;
 import com.ecommerce.api.repository.UserRepository;
 import com.ecommerce.api.service.AuthenticationService;
 import com.ecommerce.api.service.RefreshTokenService;
@@ -35,12 +34,16 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
     @Override
     public AuthenticationResponse register(RegisterRequest request) {
+        if (repository.existsByEmail(request.getEmail())) {
+            throw new BadRequestException("Bu e-posta adresi zaten kayıtlı: " + request.getEmail());
+        }
+
         var user = User.builder()
                 .firstName(request.getFirstName())
                 .lastName(request.getLastName())
                 .email(request.getEmail())
                 .password(passwordEncoder.encode(request.getPassword()))
-                .role(Role.USER)
+                .role(Role.CUSTOMER)
                 .build();
         user = repository.save(user);
 
@@ -49,7 +52,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
         return AuthenticationResponse.builder()
                 .token(jwtToken)
-                .refreshToken(refreshToken.getToken())
+                .refreshToken(refreshToken)
                 .build();
     }
 
@@ -69,29 +72,19 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
         return AuthenticationResponse.builder()
                 .token(jwtToken)
-                .refreshToken(refreshToken.getToken())
+                .refreshToken(refreshToken)
                 .build();
     }
 
     @Override
     public TokenRefreshResponse refreshToken(TokenRefreshRequest request) {
-        return refreshTokenService.findByToken(request.getRefreshToken())
-                .map(refreshTokenService::verifyExpiration)
-                .map(RefreshToken::getUser)
-                .map(user -> {
-                    String accessToken = jwtService.generateToken(buildExtraClaims(user), user);
-                    return TokenRefreshResponse.builder()
-                            .accessToken(accessToken)
-                            .refreshToken(request.getRefreshToken())
-                            .build();
-                })
-                .orElseThrow(() -> new TokenRefreshException("Refresh token veritabanında bulunamadı!"));
+        return refreshTokenService.rotateRefreshToken(request.getRefreshToken());
     }
 
     @Override
     public void logout(String refreshToken) {
         if (refreshToken != null && !refreshToken.isBlank()) {
-            refreshTokenService.deleteByToken(refreshToken);
+            refreshTokenService.revokeToken(refreshToken);
         }
     }
 
