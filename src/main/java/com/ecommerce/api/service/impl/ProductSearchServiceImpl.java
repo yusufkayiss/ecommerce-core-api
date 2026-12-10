@@ -1,4 +1,4 @@
-package com.ecommerce.api.search.service.impl;
+package com.ecommerce.api.service.impl;
 
 import co.elastic.clients.elasticsearch._types.query_dsl.BoolQuery;
 import co.elastic.clients.elasticsearch._types.query_dsl.Query;
@@ -6,9 +6,9 @@ import co.elastic.clients.json.JsonData;
 import com.ecommerce.api.dto.response.ProductResponse;
 import com.ecommerce.api.entity.Product;
 import com.ecommerce.api.repository.ProductRepository;
-import com.ecommerce.api.search.document.ProductDocument;
-import com.ecommerce.api.search.repository.ProductSearchRepository;
-import com.ecommerce.api.search.service.ProductSearchService;
+import com.ecommerce.api.document.ProductDocument;
+import com.ecommerce.api.repository.ProductSearchRepository;
+import com.ecommerce.api.service.ProductSearchService;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import io.github.resilience4j.retry.annotation.Retry;
 import lombok.RequiredArgsConstructor;

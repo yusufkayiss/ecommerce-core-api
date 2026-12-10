@@ -5,7 +5,7 @@ import com.ecommerce.api.config.JwtService;
 import com.ecommerce.api.config.SecurityConfig;
 import com.ecommerce.api.dto.request.CreateProductRequest;
 import com.ecommerce.api.dto.response.ProductResponse;
-import com.ecommerce.api.search.service.ProductSearchService;
+import com.ecommerce.api.service.ProductSearchService;
 import com.ecommerce.api.service.ProductService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;

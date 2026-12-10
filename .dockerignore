@@ -1,0 +1,10 @@
+.git
+.gitignore
+.github
+.idea
+.mvn
+target/
+.env
+.env.example
+compose.yaml
+README.md

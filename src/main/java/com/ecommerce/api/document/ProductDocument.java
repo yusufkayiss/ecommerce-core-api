@@ -1,4 +1,4 @@
-package com.ecommerce.api.search.document;
+package com.ecommerce.api.document;
 
 import lombok.*;
 import org.springframework.data.annotation.Id;

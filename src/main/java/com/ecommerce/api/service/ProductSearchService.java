@@ -1,4 +1,4 @@
-package com.ecommerce.api.search.service;
+package com.ecommerce.api.service;
 
 import com.ecommerce.api.dto.response.ProductResponse;
 import com.ecommerce.api.entity.Product;

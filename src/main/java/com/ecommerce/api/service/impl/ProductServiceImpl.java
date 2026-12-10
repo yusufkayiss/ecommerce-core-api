@@ -7,7 +7,7 @@ import com.ecommerce.api.entity.Product;
 import com.ecommerce.api.exception.ResourceNotFoundException;
 import com.ecommerce.api.repository.CategoryRepository;
 import com.ecommerce.api.repository.ProductRepository;
-import com.ecommerce.api.search.service.ProductSearchService;
+import com.ecommerce.api.service.ProductSearchService;
 import com.ecommerce.api.service.ProductService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;

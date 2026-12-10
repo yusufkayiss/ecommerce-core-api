@@ -1,4 +1,4 @@
-package com.ecommerce.api.listener;
+package com.ecommerce.api.consumer;
 
 import com.ecommerce.api.config.RabbitMQConfig;
 import com.ecommerce.api.dto.event.PaymentCompletedEvent;
@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class PaymentEventListener {
+public class PaymentEventConsumer {
 
     private final OrderService orderService;
 
