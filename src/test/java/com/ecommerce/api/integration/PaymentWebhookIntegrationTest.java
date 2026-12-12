@@ -36,7 +36,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(properties = {
-        "outbox.relay.fixed-delay-ms=600000"
+        "outbox.relay.fixed-delay-ms=600000",
+        "application.payments.auto-simulate-on-order=false"
 })
 @AutoConfigureMockMvc
 class PaymentWebhookIntegrationTest extends AbstractIntegrationTest {

@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
@@ -15,6 +16,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 @Slf4j
 @Component
+@ConditionalOnProperty(name = "application.payments.auto-simulate-on-order", havingValue = "true", matchIfMissing = true)
 @RequiredArgsConstructor
 public class OrderCreatedConsumer {
 
