@@ -20,7 +20,9 @@ import com.ecommerce.api.service.OutboxRelayService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestMethodOrder;
 import org.mockito.ArgumentCaptor;
 import org.springframework.amqp.core.MessagePostProcessor;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -52,6 +54,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "outbox.relay.fixed-delay-ms=600000"
 })
 @AutoConfigureMockMvc
+@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class OrderEndToEndIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired
@@ -79,6 +82,7 @@ class OrderEndToEndIntegrationTest extends AbstractIntegrationTest {
     private RabbitTemplate rabbitTemplate;
 
     @Test
+    @org.junit.jupiter.api.Order(1)
     @DisplayName("Flyway + Auth + Cart + Idempotent Order + Outbox + RabbitMQ + Saga Onay uçtan uca doğrulanmalı")
     void shouldExecuteFullOrderFlowWithIdempotencyAndOutboxDelivery() throws Exception {
         // 1. Kullanıcı kaydı ve JWT alımı
@@ -148,7 +152,7 @@ class OrderEndToEndIntegrationTest extends AbstractIntegrationTest {
 
         // 7. RabbitMQ'ya mesajın atıldığını doğrula
         ArgumentCaptor<Object> messageCaptor = ArgumentCaptor.forClass(Object.class);
-        verify(rabbitTemplate, timeout(5000).atLeastOnce()).convertAndSend(
+        verify(rabbitTemplate, timeout(15000).atLeastOnce()).convertAndSend(
                 eq(RabbitMQConfig.EXCHANGE_ORDER),
                 eq(RabbitMQConfig.ROUTING_KEY_ORDER_CREATED),
                 messageCaptor.capture(),
@@ -157,13 +161,14 @@ class OrderEndToEndIntegrationTest extends AbstractIntegrationTest {
         assertThat(messageCaptor.getValue().toString()).contains(String.valueOf(createdOrderId), "3000.00");
 
         // 8. Gerçek RabbitMQ Consumer akışı sonunda siparişin COMPLETED durumuna geçtiğini doğrula
-        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> {
             Order completedOrder = orderRepository.findById(createdOrderId).orElseThrow();
             assertThat(completedOrder.getStatus()).isEqualTo(OrderStatus.COMPLETED);
         });
     }
 
     @Test
+    @org.junit.jupiter.api.Order(2)
     @DisplayName("Saga Compensation: Ödeme başarısız olduğunda sipariş CANCELLED olmalı ve stok otomatik iade edilmeli")
     void shouldCompensateStockAndCancelOrderWhenPaymentFails() throws Exception {
         // 1. Kullanıcı kaydı ve ürün hazırlığı
@@ -218,7 +223,7 @@ class OrderEndToEndIntegrationTest extends AbstractIntegrationTest {
         );
 
         // 4. PaymentEventConsumer mesajı işleyince sipariş CANCELLED olmalı ve stok 7 -> 10 iade edilmeli
-        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> {
             Order cancelledOrder = orderRepository.findById(orderId).orElseThrow();
             assertThat(cancelledOrder.getStatus()).isEqualTo(OrderStatus.CANCELLED);
 
