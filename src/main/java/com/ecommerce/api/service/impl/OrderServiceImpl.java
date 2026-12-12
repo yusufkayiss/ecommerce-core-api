@@ -219,7 +219,7 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional
     public void cancelOrderAndRestoreStock(Long orderId, String reason) {
-        Order order = orderRepository.findById(orderId)
+        Order order = orderRepository.findWithItemsById(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Sipariş bulunamadı: " + orderId));
 
         if (order.getStatus() == OrderStatus.CANCELLED) {
