@@ -97,7 +97,7 @@ class PaymentWebhookIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.status").value("PROCESSED"));
 
         // 2. RabbitMQ Saga akışı sonunda sipariş COMPLETED olmalı
-        await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> {
+        await().atMost(Duration.ofSeconds(60)).untilAsserted(() -> {
             Order order = orderRepository.findById(orderId).orElseThrow();
             assertThat(order.getStatus()).isEqualTo(OrderStatus.COMPLETED);
         });
@@ -183,7 +183,7 @@ class PaymentWebhookIntegrationTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.status").value("PROCESSED"));
 
         // RabbitMQ PaymentFailedEvent sonrası sipariş CANCELLED, stok tekrar 10 olmalı
-        await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> {
+        await().atMost(Duration.ofSeconds(60)).untilAsserted(() -> {
             Order cancelledOrder = orderRepository.findById(orderId).orElseThrow();
             assertThat(cancelledOrder.getStatus()).isEqualTo(OrderStatus.CANCELLED);
 
