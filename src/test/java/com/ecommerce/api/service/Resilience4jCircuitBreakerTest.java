@@ -29,7 +29,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-@SpringBootTest
+@SpringBootTest(properties = {
+        "spring.rabbitmq.listener.simple.auto-startup=false",
+        "outbox.relay.fixed-delay-ms=600000"
+})
 class Resilience4jCircuitBreakerTest extends AbstractIntegrationTest {
 
     @Autowired
