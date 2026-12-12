@@ -8,23 +8,33 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 @Slf4j
 @Component
-@ConditionalOnProperty(name = "application.payments.auto-simulate-on-order", havingValue = "true", matchIfMissing = true)
 @RequiredArgsConstructor
 public class OrderCreatedConsumer {
+
+    private static final AtomicBoolean AUTO_SIMULATE_ENABLED = new AtomicBoolean(true);
 
     private final PaymentGatewayService paymentGatewayService;
     private final RabbitTemplate rabbitTemplate;
 
+    public static void setAutoSimulateEnabled(boolean enabled) {
+        AUTO_SIMULATE_ENABLED.set(enabled);
+    }
+
     @RabbitListener(queues = RabbitMQConfig.QUEUE_ORDER_CREATED)
     public void handleOrderCreated(OrderCreatedEvent event) {
+        if (!AUTO_SIMULATE_ENABLED.get()) {
+            log.info("Auto-simulate devre dışı bırakıldığı için OrderCreatedEvent atlandı. orderId={}", event.getOrderId());
+            return;
+        }
+
         log.info("OrderCreatedEvent alındı, ödeme süreci başlatılıyor. orderId={}, amount={}",
                 event.getOrderId(), event.getTotalAmount());
 

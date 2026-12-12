@@ -1,6 +1,7 @@
 package com.ecommerce.api.integration;
 
 import com.ecommerce.api.AbstractIntegrationTest;
+import com.ecommerce.api.consumer.OrderCreatedConsumer;
 import com.ecommerce.api.dto.request.AddToCartRequest;
 import com.ecommerce.api.dto.request.RegisterRequest;
 import com.ecommerce.api.dto.response.AuthenticationResponse;
@@ -14,12 +15,13 @@ import com.ecommerce.api.repository.ProductRepository;
 import com.ecommerce.api.service.webhook.HmacUtils;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -37,12 +39,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(properties = {
-        "outbox.relay.fixed-delay-ms=600000",
-        "application.payments.auto-simulate-on-order=false"
-})
+        "outbox.relay.fixed-delay-ms=600000"})
 @AutoConfigureMockMvc
-@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class PaymentWebhookIntegrationTest extends AbstractIntegrationTest {
+
+    @BeforeEach
+    void disableAutoSimulate() {
+        OrderCreatedConsumer.setAutoSimulateEnabled(false);
+    }
+
+    @AfterEach
+    void restoreAutoSimulate() {
+        OrderCreatedConsumer.setAutoSimulateEnabled(true);
+    }
 
     @Autowired
     private MockMvc mockMvc;
