@@ -1,4 +1,4 @@
-﻿apiVersion: apps/v1
+apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: ecommerce-api
@@ -21,7 +21,7 @@ spec:
       terminationGracePeriodSeconds: 35
       containers:
         - name: ecommerce-api
-          image: ecommerce-api:v1
+          image: ecommerce-api:v2
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
