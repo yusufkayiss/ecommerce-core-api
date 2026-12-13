@@ -31,19 +31,19 @@ A distributed, scalable, and enterprise-grade backend architecture designed for 
 ```mermaid
 graph TD
     Client[Client / Frontend / Postman] -->|HTTP + Bearer JWT :8080| Gateway[API Gateway :8080]
-    
+
     Gateway <-->|Rate Limiting| Redis[(Redis :6379)]
     Gateway -->|Validated Request + X-User-Id| CoreAPI[E-Commerce Core API :8081]
-    
+
     CoreAPI <-->|Distributed Cache| Redis
-    CoreAPI <-->|Full-Text Search & Indexing| Elastic[(Elasticsearch :9200)]
-    CoreAPI -->|ACID Tx & Outbox| DB[(PostgreSQL :5432)]
     CoreAPI -->|Publish OrderCreatedEvent| Rabbit[RabbitMQ :5672]
-    
+    CoreAPI -->|ACID Tx & Outbox| DB[(PostgreSQL :5432)]
+    CoreAPI <-->|Full-Text Search & Indexing| Elastic[(Elasticsearch :9200)]
+
     Rabbit -->|AMQP Consume| Payment[Payment Service :8083]
+    Rabbit -->|AMQP Consume| Notif[Notification Service :8082]
     Payment -->|PaymentCompleted / PaymentFailed| Rabbit
     Rabbit -->|Saga Compensation / Order Update| CoreAPI
-    Rabbit -->|AMQP Consume| Notif[Notification Service :8082]
 ```
 
 ### ✨ Architectural Highlights
@@ -90,10 +90,10 @@ Because `compose.yaml` orchestrates the microservices ecosystem together, clone 
 1. **Clone all microservice repositories:**
    ```bash
    mkdir ecommerce-platform && cd ecommerce-platform
-   git clone https://github.com/yusufkayiss/api-gateway.git
-   git clone https://github.com/yusufkayiss/ecommerce-core-api.git
-   git clone https://github.com/yusufkayiss/payment-service.git
-   git clone https://github.com/yusufkayiss/notification-service.git
+   git clone [https://github.com/yusufkayiss/api-gateway.git](https://github.com/yusufkayiss/api-gateway.git)
+   git clone [https://github.com/yusufkayiss/ecommerce-core-api.git](https://github.com/yusufkayiss/ecommerce-core-api.git)
+   git clone [https://github.com/yusufkayiss/payment-service.git](https://github.com/yusufkayiss/payment-service.git)
+   git clone [https://github.com/yusufkayiss/notification-service.git](https://github.com/yusufkayiss/notification-service.git)
    ```
 
 2. **Start the entire stack via Docker Compose:**
@@ -137,19 +137,19 @@ Modern e-ticaret sistemleri için tasarlanmış; dağıtık, ölçeklenebilir ve
 ```mermaid
 graph TD
     Client[İstemci / Frontend / Postman] -->|HTTP + Bearer JWT :8080| Gateway[API Gateway :8080]
-    
+
     Gateway <-->|Rate Limiting| Redis[(Redis :6379)]
     Gateway -->|Doğrulanmış İstek + X-User-Id| CoreAPI[E-Commerce Core API :8081]
-    
+
     CoreAPI <-->|Dağıtık Önbellek| Redis
-    CoreAPI <-->|Tam Metin Arama & İndeksleme| Elastic[(Elasticsearch :9200)]
-    CoreAPI -->|ACID Tx & Outbox| DB[(PostgreSQL :5432)]
     CoreAPI -->|OrderCreatedEvent Yayınlar| Rabbit[RabbitMQ :5672]
-    
+    CoreAPI -->|ACID Tx & Outbox| DB[(PostgreSQL :5432)]
+    CoreAPI <-->|Tam Metin Arama & İndeksleme| Elastic[(Elasticsearch :9200)]
+
     Rabbit -->|AMQP Tüketimi| Payment[Payment Service :8083]
+    Rabbit -->|AMQP Tüketimi| Notif[Notification Service :8082]
     Payment -->|PaymentCompleted / PaymentFailed| Rabbit
     Rabbit -->|Saga Telafi / Sipariş Güncelleme| CoreAPI
-    Rabbit -->|AMQP Tüketimi| Notif[Notification Service :8082]
 ```
 
 ### ✨ Öne Çıkan Mimari Özellikler
@@ -196,10 +196,10 @@ Doğrudan Core API dokümantasyonu ve yönetim panelleri:
 1. **Tüm mikroservis depolarını klonlayın:**
    ```bash
    mkdir ecommerce-platform && cd ecommerce-platform
-   git clone https://github.com/yusufkayiss/api-gateway.git
-   git clone https://github.com/yusufkayiss/ecommerce-core-api.git
-   git clone https://github.com/yusufkayiss/payment-service.git
-   git clone https://github.com/yusufkayiss/notification-service.git
+   git clone [https://github.com/yusufkayiss/api-gateway.git](https://github.com/yusufkayiss/api-gateway.git)
+   git clone [https://github.com/yusufkayiss/ecommerce-core-api.git](https://github.com/yusufkayiss/ecommerce-core-api.git)
+   git clone [https://github.com/yusufkayiss/payment-service.git](https://github.com/yusufkayiss/payment-service.git)
+   git clone [https://github.com/yusufkayiss/notification-service.git](https://github.com/yusufkayiss/notification-service.git)
    ```
 
 2. **Tüm sistemi Docker Compose ile ayağa kaldırın:**
