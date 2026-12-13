@@ -15,38 +15,40 @@ Production-ready, event-driven e-commerce backend platform built with **Spring B
 ## English
 
 ### Overview
+
 A distributed, scalable, and enterprise-grade backend architecture designed for modern e-commerce systems. This repository hosts the **Core Domain API** (Authentication/RBAC, Catalog, Elasticsearch Search, Cart, Order & Saga Inventory Orchestration) alongside the root **Docker Compose** and **Kubernetes** configurations connecting the API Gateway, Payment Service, and Notification Service.
 
 ### Microservices Ecosystem
 
-| Service | Repository | Port | Stack | Responsibility |
-| :--- | :--- | :---: | :--- | :--- |
-| **API Gateway** | [`api-gateway`](https://github.com/yusufkayiss/api-gateway) | `8080` | Java 21, Spring Cloud Gateway, Redis, Resilience4j | Central entry point, JWT validation, `X-User-Id` header injection, Rate Limiting & Circuit Breaker |
-| **Core Domain API** | `ecommerce-core-api` *(this repo)* | `8081` | Java 17, Spring Boot 3.2, PostgreSQL, Redis, Elasticsearch, RabbitMQ | Auth/RBAC, Catalog, Search, Cart, Transactional Outbox & Saga Inventory Orchestrator |
-| **Payment Service** | [`payment-service`](https://github.com/yusufkayiss/payment-service) | `8083` | Java 21, Spring Boot 3.2, PostgreSQL, Flyway, RabbitMQ, Redis | Idempotent payment processing, Transactional Outbox & Saga compensation events |
-| **Notification Service** | [`notification-service`](https://github.com/yusufkayiss/notification-service) | `8082` | Java 21, Spring Boot 4.x, RabbitMQ, Brave/Zipkin | Asynchronous consumer listening to order/payment events for customer notifications |
+| Service & Port | Repository | Stack | Responsibility |
+| :--- | :--- | :--- | :--- |
+| **API Gateway** (`:8080`) | [`api-gateway`](https://github.com/yusufkayiss/api-gateway) | `Java 21`, `Spring Cloud Gateway`, `Redis`, `Resilience4j` | Central entry point, JWT validation, `X-User-Id` header injection, Rate Limiting & Circuit Breaker |
+| **Core Domain API** (`:8081`) | **`ecommerce-core-api`** *(this repo)* | `Java 17`, `Spring Boot 3.2`, `PostgreSQL`, `Redis`, `Elasticsearch`, `RabbitMQ` | Auth/RBAC, Catalog, Search, Cart, Transactional Outbox & Saga Inventory Orchestrator |
+| **Payment Service** (`:8083`) | [`payment-service`](https://github.com/yusufkayiss/payment-service) | `Java 21`, `Spring Boot 3.2`, `PostgreSQL`, `Flyway`, `RabbitMQ`, `Redis` | Idempotent payment processing, Transactional Outbox & Saga compensation events |
+| **Notification Service** (`:8082`) | [`notification-service`](https://github.com/yusufkayiss/notification-service) | `Java 21`, `Spring Boot 4.x`, `RabbitMQ`, `Brave/Zipkin` | Asynchronous consumer listening to order/payment events for customer notifications |
 
 ### System Architecture
 
 ```mermaid
 graph TD
-    Client[Client / Frontend / Postman] -->|HTTP + Bearer JWT :8080| Gateway[API Gateway :8080]
+    Client["Client / Frontend / Postman"] -->|"HTTP + Bearer JWT :8080"| Gateway["API Gateway :8080"]
 
-    Gateway <-->|Rate Limiting| Redis[(Redis :6379)]
-    Gateway -->|Validated Request + X-User-Id| CoreAPI[E-Commerce Core API :8081]
+    Gateway <-->|"Rate Limiting"| Redis[("Redis :6379")]
+    Gateway -->|"Validated Request + X-User-Id"| CoreAPI["E-Commerce Core API :8081"]
 
-    CoreAPI <-->|Distributed Cache| Redis
-    CoreAPI -->|Publish OrderCreatedEvent| Rabbit[RabbitMQ :5672]
-    CoreAPI -->|ACID Tx & Outbox| DB[(PostgreSQL :5432)]
-    CoreAPI <-->|Full-Text Search & Indexing| Elastic[(Elasticsearch :9200)]
+    CoreAPI <-->|"Distributed Cache"| Redis
+    CoreAPI -->|"Publish OrderCreatedEvent"| Rabbit["RabbitMQ :5672"]
+    CoreAPI -->|"ACID Tx & Outbox"| DB[("PostgreSQL :5432")]
+    CoreAPI <-->|"Full-Text Search & Indexing"| Elastic[("Elasticsearch :9200")]
 
-    Rabbit -->|AMQP Consume| Payment[Payment Service :8083]
-    Rabbit -->|AMQP Consume| Notif[Notification Service :8082]
-    Payment -->|PaymentCompleted / PaymentFailed| Rabbit
-    Rabbit -->|Saga Compensation / Order Update| CoreAPI
+    Rabbit -->|"AMQP Consume"| Payment["Payment Service :8083"]
+    Rabbit -->|"AMQP Consume"| Notif["Notification Service :8082"]
+    Payment -->|"PaymentCompleted / PaymentFailed"| Rabbit
+    Rabbit -->|"Saga Compensation / Order Update"| CoreAPI
 ```
 
 ### Architectural Highlights
+
 - **Centralized Edge Security (API Gateway):** Validates JWT tokens at the gateway level, strips spoofed `X-User-Id` headers, enforces Redis-backed rate limiting, and provides Resilience4j circuit breaking.
 - **Transactional Outbox & Event-Driven Saga:** Eliminates dual-write inconsistencies by persisting order state and domain events atomically in PostgreSQL, orchestrating asynchronous payment execution (`payment-service`) and automatic stock rollback compensation on failure.
 - **High-Speed Catalog Search & Caching:** Combines **Elasticsearch** indexing with **Redis** distributed caching and **Resilience4j** fallbacks for low-latency product discovery.
@@ -56,32 +58,27 @@ graph TD
 
 ### API Documentation & Endpoints
 
-All client requests are routed through the **API Gateway** at `http://localhost:8080`.  
-Direct Core API documentation and infrastructure management consoles:
+All client requests are routed through the **API Gateway** at `http://localhost:8080`. Direct Core API documentation and infrastructure consoles:
+
 - **Swagger UI:** `http://localhost:8081/swagger-ui.html`
 - **OpenAPI Spec:** `http://localhost:8081/v3/api-docs`
 - **RabbitMQ Management UI:** `http://localhost:15672` (`guest` / `guest`)
 
-#### Authentication
-- `POST /api/v1/auth/register` - Register a new user
-- `POST /api/v1/auth/authenticate` - Authenticate and retrieve JWT token
-
-#### Catalog (Categories & Products)
-- `GET /api/v1/categories` - List all categories
-- `POST /api/v1/categories` - Create a new category *(Admin)*
-- `GET /api/v1/products` - List & search products
-- `GET /api/v1/products/{id}` - Get product details & stock
-- `POST /api/v1/products` - Create a new product *(Admin)*
-
-#### Cart Management
-- `GET /api/v1/cart` - Fetch authenticated user's active cart
-- `POST /api/v1/cart/items` - Add item to cart
-- `DELETE /api/v1/cart/items/{itemId}` - Remove item from cart
-
-#### Order Management
-- `POST /api/v1/orders` - Convert active cart into an order *(Triggers Saga & RabbitMQ Event)*
-- `GET /api/v1/orders` - Fetch user order history
-- `PATCH /api/v1/orders/{id}/status?status=COMPLETED` - Update order status *(Admin)*
+| Domain | Endpoint | Description | Role |
+| :--- | :--- | :--- | :---: |
+| **Auth** | `POST /api/v1/auth/register` | Register a new user | Public |
+| **Auth** | `POST /api/v1/auth/authenticate` | Authenticate and retrieve JWT token | Public |
+| **Catalog** | `GET /api/v1/categories` | List all categories | Public |
+| **Catalog** | `POST /api/v1/categories` | Create a new category | `ADMIN` |
+| **Catalog** | `GET /api/v1/products` | List and search products | Public |
+| **Catalog** | `GET /api/v1/products/{id}` | Get product details and stock | Public |
+| **Catalog** | `POST /api/v1/products` | Create a new product | `ADMIN` |
+| **Cart** | `GET /api/v1/cart` | Fetch authenticated user's active cart | `USER` |
+| **Cart** | `POST /api/v1/cart/items` | Add item to cart | `USER` |
+| **Cart** | `DELETE /api/v1/cart/items/{itemId}` | Remove item from cart | `USER` |
+| **Orders** | `POST /api/v1/orders` | Convert active cart into an order *(Triggers Saga & RabbitMQ Event)* | `USER` |
+| **Orders** | `GET /api/v1/orders` | Fetch user order history | `USER` |
+| **Orders** | `PATCH /api/v1/orders/{id}/status?status=COMPLETED` | Update order status | `ADMIN` |
 
 ### Getting Started (Docker Compose)
 
@@ -90,10 +87,10 @@ Because `compose.yaml` orchestrates the microservices ecosystem together, clone 
 1. **Clone all microservice repositories:**
    ```bash
    mkdir ecommerce-platform && cd ecommerce-platform
-   git clone https://github.com/yusufkayiss/api-gateway.git
-   git clone https://github.com/yusufkayiss/ecommerce-core-api.git
-   git clone https://github.com/yusufkayiss/payment-service.git
-   git clone https://github.com/yusufkayiss/notification-service.git
+   git clone [https://github.com/yusufkayiss/api-gateway.git](https://github.com/yusufkayiss/api-gateway.git)
+   git clone [https://github.com/yusufkayiss/ecommerce-core-api.git](https://github.com/yusufkayiss/ecommerce-core-api.git)
+   git clone [https://github.com/yusufkayiss/payment-service.git](https://github.com/yusufkayiss/payment-service.git)
+   git clone [https://github.com/yusufkayiss/notification-service.git](https://github.com/yusufkayiss/notification-service.git)
    ```
 
 2. **Start the entire stack via Docker Compose:**
@@ -121,38 +118,40 @@ Validated end-to-end throughput, latency SLAs, rate-limiting, and autoscaling un
 ## Türkçe
 
 ### Genel Bakış
+
 Modern e-ticaret sistemleri için tasarlanmış; dağıtık, ölçeklenebilir ve olay güdümlü (event-driven) mikroservis backend platformu. Bu depo, temel iş kurallarını barındıran **Core Domain API** servisini (Kimlik Doğrulama/RBAC, Katalog, Elasticsearch Arama, Sepet, Sipariş ve Saga Stok Orkestrasyonu) ve tüm altyapıyı ayağa kaldıran **Docker Compose** / **Kubernetes** yapılandırmalarını içerir.
 
 ### Mikroservis Ekosistemi
 
-| Servis | GitHub Deposu | Port | Teknoloji Yığını | Sorumluluk |
-| :--- | :--- | :---: | :--- | :--- |
-| **API Gateway** | [`api-gateway`](https://github.com/yusufkayiss/api-gateway) | `8080` | Java 21, Spring Cloud Gateway, Redis, Resilience4j | Tek giriş noktası, JWT doğrulama, `X-User-Id` başlık enjeksiyonu, Rate Limiting ve Circuit Breaker |
-| **Core Domain API** | `ecommerce-core-api` *(bu repo)* | `8081` | Java 17, Spring Boot 3.2, PostgreSQL, Redis, Elasticsearch, RabbitMQ | Auth/RBAC, Katalog, Arama, Sepet, Transactional Outbox ve Saga Stok Orkestratörü |
-| **Payment Service** | [`payment-service`](https://github.com/yusufkayiss/payment-service) | `8083` | Java 21, Spring Boot 3.2, PostgreSQL, Flyway, RabbitMQ, Redis | Idempotent ödeme işleme, Transactional Outbox ve Saga telafi (compensation) olayları |
-| **Notification Service** | [`notification-service`](https://github.com/yusufkayiss/notification-service) | `8082` | Java 21, Spring Boot 4.x, RabbitMQ, Brave/Zipkin | RabbitMQ üzerinden sipariş/ödeme olaylarını dinleyip asenkron bildirim işleme |
+| Servis & Port | GitHub Deposu | Teknoloji Yığını | Sorumluluk |
+| :--- | :--- | :--- | :--- |
+| **API Gateway** (`:8080`) | [`api-gateway`](https://github.com/yusufkayiss/api-gateway) | `Java 21`, `Spring Cloud Gateway`, `Redis`, `Resilience4j` | Tek giriş noktası, JWT doğrulama, `X-User-Id` başlık enjeksiyonu, Rate Limiting ve Circuit Breaker |
+| **Core Domain API** (`:8081`) | **`ecommerce-core-api`** *(bu repo)* | `Java 17`, `Spring Boot 3.2`, `PostgreSQL`, `Redis`, `Elasticsearch`, `RabbitMQ` | Auth/RBAC, Katalog, Arama, Sepet, Transactional Outbox ve Saga Stok Orkestratörü |
+| **Payment Service** (`:8083`) | [`payment-service`](https://github.com/yusufkayiss/payment-service) | `Java 21`, `Spring Boot 3.2`, `PostgreSQL`, `Flyway`, `RabbitMQ`, `Redis` | Idempotent ödeme işleme, Transactional Outbox ve Saga telafi (compensation) olayları |
+| **Notification Service** (`:8082`) | [`notification-service`](https://github.com/yusufkayiss/notification-service) | `Java 21`, `Spring Boot 4.x`, `RabbitMQ`, `Brave/Zipkin` | RabbitMQ üzerinden sipariş/ödeme olaylarını dinleyip asenkron bildirim işleme |
 
 ### Sistem Mimarisi
 
 ```mermaid
 graph TD
-    Client[İstemci / Frontend / Postman] -->|HTTP + Bearer JWT :8080| Gateway[API Gateway :8080]
+    Client["İstemci / Frontend / Postman"] -->|"HTTP + Bearer JWT :8080"| Gateway["API Gateway :8080"]
 
-    Gateway <-->|Rate Limiting| Redis[(Redis :6379)]
-    Gateway -->|Doğrulanmış İstek + X-User-Id| CoreAPI[E-Commerce Core API :8081]
+    Gateway <-->|"Rate Limiting"| Redis[("Redis :6379")]
+    Gateway -->|"Doğrulanmış İstek + X-User-Id"| CoreAPI["E-Commerce Core API :8081"]
 
-    CoreAPI <-->|Dağıtık Önbellek| Redis
-    CoreAPI -->|OrderCreatedEvent Yayınlar| Rabbit[RabbitMQ :5672]
-    CoreAPI -->|ACID Tx & Outbox| DB[(PostgreSQL :5432)]
-    CoreAPI <-->|Tam Metin Arama & İndeksleme| Elastic[(Elasticsearch :9200)]
+    CoreAPI <-->|"Dağıtık Önbellek"| Redis
+    CoreAPI -->|"OrderCreatedEvent Yayınlar"| Rabbit["RabbitMQ :5672"]
+    CoreAPI -->|"ACID Tx & Outbox"| DB[("PostgreSQL :5432")]
+    CoreAPI <-->|"Tam Metin Arama & İndeksleme"| Elastic[("Elasticsearch :9200")]
 
-    Rabbit -->|AMQP Tüketimi| Payment[Payment Service :8083]
-    Rabbit -->|AMQP Tüketimi| Notif[Notification Service :8082]
-    Payment -->|PaymentCompleted / PaymentFailed| Rabbit
-    Rabbit -->|Saga Telafi / Sipariş Güncelleme| CoreAPI
+    Rabbit -->|"AMQP Tüketimi"| Payment["Payment Service :8083"]
+    Rabbit -->|"AMQP Tüketimi"| Notif["Notification Service :8082"]
+    Payment -->|"PaymentCompleted / PaymentFailed"| Rabbit
+    Rabbit -->|"Saga Telafi / Sipariş Güncelleme"| CoreAPI
 ```
 
 ### Öne Çıkan Mimari Özellikler
+
 - **Merkezi Gateway Güvenliği:** JWT doğrulamasını ağ geçidi katmanında yapar, sahte `X-User-Id` başlıklarını temizler, Redis tabanlı hız sınırlama (Rate Limiting) ve Resilience4j Circuit Breaker uygular.
 - **Transactional Outbox & Olay Güdümlü Saga:** Sipariş kaydı ile alan olaylarını PostgreSQL üzerinde tek bir ACID transaction içinde yazarak veri tutarsızlığını önler; asenkron ödeme (`payment-service`) ve başarısız işlemlerde otomatik stok geri alma (Saga compensation) akışını yönetir.
 - **Yüksek Hızlı Katalog Arama & Önbellekleme:** Düşük gecikmeli ürün sorguları için **Elasticsearch** indeksleme, **Redis** dağıtık önbellek ve **Resilience4j** fallback mekanizmalarını birleştirir.
@@ -162,32 +161,27 @@ graph TD
 
 ### API Dokümantasyonu & Endpoint'ler
 
-Tüm istemci istekleri **API Gateway** (`http://localhost:8080`) üzerinden yönlendirilir.  
-Doğrudan Core API dokümantasyonu ve yönetim panelleri:
+Tüm istemci istekleri **API Gateway** (`http://localhost:8080`) üzerinden yönlendirilir. Doğrudan Core API dokümantasyonu ve yönetim panelleri:
+
 - **Swagger UI:** `http://localhost:8081/swagger-ui.html`
 - **OpenAPI Şeması:** `http://localhost:8081/v3/api-docs`
 - **RabbitMQ Yönetim Paneli:** `http://localhost:15672` (`guest` / `guest`)
 
-#### Kimlik Doğrulama (Auth)
-- `POST /api/v1/auth/register` - Yeni kullanıcı kaydı
-- `POST /api/v1/auth/authenticate` - Giriş yapma ve JWT Token alımı
-
-#### Katalog (Kategori & Ürün)
-- `GET /api/v1/categories` - Kategorileri listeleme
-- `POST /api/v1/categories` - Yeni kategori oluşturma *(Admin)*
-- `GET /api/v1/products` - Ürünleri listeleme ve arama
-- `GET /api/v1/products/{id}` - Ürün detayı ve güncel stok bilgisi
-- `POST /api/v1/products` - Yeni ürün oluşturma *(Admin)*
-
-#### Sepet Yönetimi (Cart)
-- `GET /api/v1/cart` - Aktif kullanıcı sepetini getirme
-- `POST /api/v1/cart/items` - Sepete ürün ekleme
-- `DELETE /api/v1/cart/items/{itemId}` - Sepetten ürün çıkarma
-
-#### Sipariş İşlemleri (Orders)
-- `POST /api/v1/orders` - Aktif sepeti siparişe dönüştürme *(Saga & RabbitMQ Olayı Tetikler)*
-- `GET /api/v1/orders` - Kullanıcı sipariş geçmişini listeleme
-- `PATCH /api/v1/orders/{id}/status?status=COMPLETED` - Sipariş durumunu güncelleme *(Admin)*
+| Alan | Endpoint | Açıklama | Yetki |
+| :--- | :--- | :--- | :---: |
+| **Auth** | `POST /api/v1/auth/register` | Yeni kullanıcı kaydı | Public |
+| **Auth** | `POST /api/v1/auth/authenticate` | Giriş yapma ve JWT Token alımı | Public |
+| **Katalog** | `GET /api/v1/categories` | Kategorileri listeleme | Public |
+| **Katalog** | `POST /api/v1/categories` | Yeni kategori oluşturma | `ADMIN` |
+| **Katalog** | `GET /api/v1/products` | Ürünleri listeleme ve arama | Public |
+| **Katalog** | `GET /api/v1/products/{id}` | Ürün detayı ve güncel stok bilgisi | Public |
+| **Katalog** | `POST /api/v1/products` | Yeni ürün oluşturma | `ADMIN` |
+| **Sepet** | `GET /api/v1/cart` | Aktif kullanıcı sepetini getirme | `USER` |
+| **Sepet** | `POST /api/v1/cart/items` | Sepete ürün ekleme | `USER` |
+| **Sepet** | `DELETE /api/v1/cart/items/{itemId}` | Sepetten ürün çıkarma | `USER` |
+| **Sipariş** | `POST /api/v1/orders` | Aktif sepeti siparişe dönüştürme *(Saga & RabbitMQ Olayı Tetikler)* | `USER` |
+| **Sipariş** | `GET /api/v1/orders` | Kullanıcı sipariş geçmişini listeleme | `USER` |
+| **Sipariş** | `PATCH /api/v1/orders/{id}/status?status=COMPLETED` | Sipariş durumunu güncelleme | `ADMIN` |
 
 ### Kurulum Adımları (Docker Compose)
 
@@ -196,10 +190,10 @@ Doğrudan Core API dokümantasyonu ve yönetim panelleri:
 1. **Tüm mikroservis depolarını klonlayın:**
    ```bash
    mkdir ecommerce-platform && cd ecommerce-platform
-   git clone https://github.com/yusufkayiss/api-gateway.git
-   git clone https://github.com/yusufkayiss/ecommerce-core-api.git
-   git clone https://github.com/yusufkayiss/payment-service.git
-   git clone https://github.com/yusufkayiss/notification-service.git
+   git clone [https://github.com/yusufkayiss/api-gateway.git](https://github.com/yusufkayiss/api-gateway.git)
+   git clone [https://github.com/yusufkayiss/ecommerce-core-api.git](https://github.com/yusufkayiss/ecommerce-core-api.git)
+   git clone [https://github.com/yusufkayiss/payment-service.git](https://github.com/yusufkayiss/payment-service.git)
+   git clone [https://github.com/yusufkayiss/notification-service.git](https://github.com/yusufkayiss/notification-service.git)
    ```
 
 2. **Tüm sistemi Docker Compose ile ayağa kaldırın:**
