@@ -87,10 +87,10 @@ Because `compose.yaml` orchestrates the microservices ecosystem together, clone 
 1. **Clone all microservice repositories:**
    ```bash
    mkdir ecommerce-platform && cd ecommerce-platform
-   git clone [https://github.com/yusufkayiss/api-gateway.git](https://github.com/yusufkayiss/api-gateway.git)
-   git clone [https://github.com/yusufkayiss/ecommerce-core-api.git](https://github.com/yusufkayiss/ecommerce-core-api.git)
-   git clone [https://github.com/yusufkayiss/payment-service.git](https://github.com/yusufkayiss/payment-service.git)
-   git clone [https://github.com/yusufkayiss/notification-service.git](https://github.com/yusufkayiss/notification-service.git)
+   git clone https://github.com/yusufkayiss/api-gateway.git
+   git clone https://github.com/yusufkayiss/ecommerce-core-api.git
+   git clone https://github.com/yusufkayiss/payment-service.git
+   git clone https://github.com/yusufkayiss/notification-service.git
    ```
 
 2. **Start the entire stack via Docker Compose:**
@@ -190,10 +190,10 @@ Tüm istemci istekleri **API Gateway** (`http://localhost:8080`) üzerinden yön
 1. **Tüm mikroservis depolarını klonlayın:**
    ```bash
    mkdir ecommerce-platform && cd ecommerce-platform
-   git clone [https://github.com/yusufkayiss/api-gateway.git](https://github.com/yusufkayiss/api-gateway.git)
-   git clone [https://github.com/yusufkayiss/ecommerce-core-api.git](https://github.com/yusufkayiss/ecommerce-core-api.git)
-   git clone [https://github.com/yusufkayiss/payment-service.git](https://github.com/yusufkayiss/payment-service.git)
-   git clone [https://github.com/yusufkayiss/notification-service.git](https://github.com/yusufkayiss/notification-service.git)
+   git clone https://github.com/yusufkayiss/api-gateway.git
+   git clone https://github.com/yusufkayiss/ecommerce-core-api.git
+   git clone https://github.com/yusufkayiss/payment-service.git
+   git clone https://github.com/yusufkayiss/notification-service.git
    ```
 
 2. **Tüm sistemi Docker Compose ile ayağa kaldırın:**
