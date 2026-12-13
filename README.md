@@ -16,16 +16,16 @@ Production-ready, event-driven e-commerce backend platform built with **Spring B
 
 ### Overview
 
-A distributed, scalable, and enterprise-grade backend architecture designed for modern e-commerce systems. This repository hosts the **Core Domain API** (Authentication/RBAC, Catalog, Elasticsearch Search, Cart, Order & Saga Inventory Orchestration) alongside the root **Docker Compose** and **Kubernetes** configurations connecting the API Gateway, Payment Service, and Notification Service.
+A distributed, scalable, and enterprise-grade backend architecture designed for modern e-commerce systems. This repository hosts the **Core Domain API** (Authentication/RBAC, Catalog, Elasticsearch Search, Cart, Order & Saga Inventory Orchestration) alongside the root **Docker Compose** and **Kubernetes** configurations connecting the API Gateway, Notification Service, and Payment Service.
 
 ### Microservices Ecosystem
 
-| Service & Port | Repository | Stack | Responsibility |
-| :--- | :--- | :--- | :--- |
-| **API Gateway** (`:8080`) | [`api-gateway`](https://github.com/yusufkayiss/api-gateway) | `Java 21`, `Spring Cloud Gateway`, `Redis`, `Resilience4j` | Central entry point, JWT validation, `X-User-Id` header injection, Rate Limiting & Circuit Breaker |
-| **Core Domain API** (`:8081`) | **`ecommerce-core-api`** *(this repo)* | `Java 17`, `Spring Boot 3.2`, `PostgreSQL`, `Redis`, `Elasticsearch`, `RabbitMQ` | Auth/RBAC, Catalog, Search, Cart, Transactional Outbox & Saga Inventory Orchestrator |
-| **Payment Service** (`:8083`) | [`payment-service`](https://github.com/yusufkayiss/payment-service) | `Java 21`, `Spring Boot 3.2`, `PostgreSQL`, `Flyway`, `RabbitMQ`, `Redis` | Idempotent payment processing, Transactional Outbox & Saga compensation events |
-| **Notification Service** (`:8082`) | [`notification-service`](https://github.com/yusufkayiss/notification-service) | `Java 21`, `Spring Boot 4.x`, `RabbitMQ`, `Brave/Zipkin` | Asynchronous consumer listening to order/payment events for customer notifications |
+| Service | Repository | Port | Stack & Responsibility |
+| :--- | :--- | :---: | :--- |
+| **API Gateway** | [`api-gateway`](https://github.com/yusufkayiss/api-gateway) | `8080` | `Java 21`, `Spring Cloud Gateway`, `Redis`, `Resilience4j`<br>Central entry point, JWT validation, `X-User-Id` header injection, Rate Limiting & Circuit Breaker. |
+| **Core Domain API** | `ecommerce-core-api` | `8081` | `Java 17`, `Spring Boot 3.2`, `PostgreSQL`, `Redis`, `Elasticsearch`, `RabbitMQ`<br>Auth/RBAC, Catalog, Search, Cart, Transactional Outbox & Saga Inventory Orchestrator. |
+| **Notification Service** | [`notification-service`](https://github.com/yusufkayiss/notification-service) | `8082` | `Java 21`, `Spring Boot 4.x`, `RabbitMQ`, `Brave/Zipkin`<br>Asynchronous consumer listening to order/payment events for customer notifications. |
+| **Payment Service** | [`payment-service`](https://github.com/yusufkayiss/payment-service) | `8083` | `Java 21`, `Spring Boot 3.2`, `PostgreSQL`, `Flyway`, `RabbitMQ`, `Redis`<br>Idempotent payment processing, Transactional Outbox & Saga compensation events. |
 
 ### System Architecture
 
@@ -123,12 +123,12 @@ Modern e-ticaret sistemleri için tasarlanmış; dağıtık, ölçeklenebilir ve
 
 ### Mikroservis Ekosistemi
 
-| Servis & Port | GitHub Deposu | Teknoloji Yığını | Sorumluluk |
-| :--- | :--- | :--- | :--- |
-| **API Gateway** (`:8080`) | [`api-gateway`](https://github.com/yusufkayiss/api-gateway) | `Java 21`, `Spring Cloud Gateway`, `Redis`, `Resilience4j` | Tek giriş noktası, JWT doğrulama, `X-User-Id` başlık enjeksiyonu, Rate Limiting ve Circuit Breaker |
-| **Core Domain API** (`:8081`) | **`ecommerce-core-api`** *(bu repo)* | `Java 17`, `Spring Boot 3.2`, `PostgreSQL`, `Redis`, `Elasticsearch`, `RabbitMQ` | Auth/RBAC, Katalog, Arama, Sepet, Transactional Outbox ve Saga Stok Orkestratörü |
-| **Payment Service** (`:8083`) | [`payment-service`](https://github.com/yusufkayiss/payment-service) | `Java 21`, `Spring Boot 3.2`, `PostgreSQL`, `Flyway`, `RabbitMQ`, `Redis` | Idempotent ödeme işleme, Transactional Outbox ve Saga telafi (compensation) olayları |
-| **Notification Service** (`:8082`) | [`notification-service`](https://github.com/yusufkayiss/notification-service) | `Java 21`, `Spring Boot 4.x`, `RabbitMQ`, `Brave/Zipkin` | RabbitMQ üzerinden sipariş/ödeme olaylarını dinleyip asenkron bildirim işleme |
+| Servis | GitHub Deposu | Port | Teknoloji Yığını & Sorumluluk |
+| :--- | :--- | :---: | :--- |
+| **API Gateway** | [`api-gateway`](https://github.com/yusufkayiss/api-gateway) | `8080` | `Java 21`, `Spring Cloud Gateway`, `Redis`, `Resilience4j`<br>Tek giriş noktası, JWT doğrulama, `X-User-Id` başlık enjeksiyonu, Rate Limiting ve Circuit Breaker. |
+| **Core Domain API** | `ecommerce-core-api` | `8081` | `Java 17`, `Spring Boot 3.2`, `PostgreSQL`, `Redis`, `Elasticsearch`, `RabbitMQ`<br>Auth/RBAC, Katalog, Arama, Sepet, Transactional Outbox ve Saga Stok Orkestratörü. |
+| **Notification Service** | [`notification-service`](https://github.com/yusufkayiss/notification-service) | `8082` | `Java 21`, `Spring Boot 4.x`, `RabbitMQ`, `Brave/Zipkin`<br>RabbitMQ üzerinden sipariş/ödeme olaylarını dinleyip asenkron bildirim işleme. |
+| **Payment Service** | [`payment-service`](https://github.com/yusufkayiss/payment-service) | `8083` | `Java 21`, `Spring Boot 3.2`, `PostgreSQL`, `Flyway`, `RabbitMQ`, `Redis`<br>Idempotent ödeme işleme, Transactional Outbox ve Saga telafi (compensation) olayları. |
 
 ### Sistem Mimarisi
 
