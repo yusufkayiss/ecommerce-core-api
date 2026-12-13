@@ -1,4 +1,4 @@
-# 🛒 E-Commerce Microservices Platform & Core API (`ecommerce-core-api`)
+# E-Commerce Microservices Platform & Core API (`ecommerce-core-api`)
 
 [![Enterprise CI Pipeline](https://github.com/yusufkayiss/ecommerce-core-api/actions/workflows/ci.yml/badge.svg)](https://github.com/yusufkayiss/ecommerce-core-api/actions/workflows/ci.yml)
 ![Java](https://img.shields.io/badge/Java-17-orange?logo=openjdk)
@@ -12,21 +12,21 @@ Production-ready, event-driven e-commerce backend platform built with **Spring B
 
 ---
 
-## 🌐 English
+## English
 
-### 🚀 Overview
+### Overview
 A distributed, scalable, and enterprise-grade backend architecture designed for modern e-commerce systems. This repository hosts the **Core Domain API** (Authentication/RBAC, Catalog, Elasticsearch Search, Cart, Order & Saga Inventory Orchestration) alongside the root **Docker Compose** and **Kubernetes** configurations connecting the API Gateway, Payment Service, and Notification Service.
 
-### 🧩 Microservices Ecosystem
+### Microservices Ecosystem
 
 | Service | Repository | Port | Stack | Responsibility |
 | :--- | :--- | :---: | :--- | :--- |
 | **API Gateway** | [`api-gateway`](https://github.com/yusufkayiss/api-gateway) | `8080` | Java 21, Spring Cloud Gateway, Redis, Resilience4j | Central entry point, JWT validation, `X-User-Id` header injection, Rate Limiting & Circuit Breaker |
-| **Core Domain API** | **`ecommerce-core-api`** *(this repo)* | **`8081`** | **Java 17, Spring Boot 3.2, PostgreSQL, Redis, Elasticsearch, RabbitMQ** | **Auth/RBAC, Catalog, Search, Cart, Transactional Outbox & Saga Inventory Orchestrator** |
+| **Core Domain API** | `ecommerce-core-api` *(this repo)* | `8081` | Java 17, Spring Boot 3.2, PostgreSQL, Redis, Elasticsearch, RabbitMQ | Auth/RBAC, Catalog, Search, Cart, Transactional Outbox & Saga Inventory Orchestrator |
 | **Payment Service** | [`payment-service`](https://github.com/yusufkayiss/payment-service) | `8083` | Java 21, Spring Boot 3.2, PostgreSQL, Flyway, RabbitMQ, Redis | Idempotent payment processing, Transactional Outbox & Saga compensation events |
 | **Notification Service** | [`notification-service`](https://github.com/yusufkayiss/notification-service) | `8082` | Java 21, Spring Boot 4.x, RabbitMQ, Brave/Zipkin | Asynchronous consumer listening to order/payment events for customer notifications |
 
-### 📐 System Architecture
+### System Architecture
 
 ```mermaid
 graph TD
@@ -46,7 +46,7 @@ graph TD
     Rabbit -->|Saga Compensation / Order Update| CoreAPI
 ```
 
-### ✨ Architectural Highlights
+### Architectural Highlights
 - **Centralized Edge Security (API Gateway):** Validates JWT tokens at the gateway level, strips spoofed `X-User-Id` headers, enforces Redis-backed rate limiting, and provides Resilience4j circuit breaking.
 - **Transactional Outbox & Event-Driven Saga:** Eliminates dual-write inconsistencies by persisting order state and domain events atomically in PostgreSQL, orchestrating asynchronous payment execution (`payment-service`) and automatic stock rollback compensation on failure.
 - **High-Speed Catalog Search & Caching:** Combines **Elasticsearch** indexing with **Redis** distributed caching and **Resilience4j** fallbacks for low-latency product discovery.
@@ -54,7 +54,7 @@ graph TD
 - **End-to-End Observability & Automated Testing:** Supports distributed tracing context propagation, Prometheus Actuator metrics, and integration verification via **Testcontainers** in CI.
 - **Global Exception Handling:** Centralized `@RestControllerAdvice` mapping domain and validation errors into standardized JSON responses.
 
-### 📖 API Documentation & Endpoints
+### API Documentation & Endpoints
 
 All client requests are routed through the **API Gateway** at `http://localhost:8080`.  
 Direct Core API documentation and infrastructure management consoles:
@@ -62,38 +62,38 @@ Direct Core API documentation and infrastructure management consoles:
 - **OpenAPI Spec:** `http://localhost:8081/v3/api-docs`
 - **RabbitMQ Management UI:** `http://localhost:15672` (`guest` / `guest`)
 
-#### 🔐 Authentication
+#### Authentication
 - `POST /api/v1/auth/register` - Register a new user
 - `POST /api/v1/auth/authenticate` - Authenticate and retrieve JWT token
 
-#### 🏷️ Catalog (Categories & Products)
+#### Catalog (Categories & Products)
 - `GET /api/v1/categories` - List all categories
 - `POST /api/v1/categories` - Create a new category *(Admin)*
 - `GET /api/v1/products` - List & search products
 - `GET /api/v1/products/{id}` - Get product details & stock
 - `POST /api/v1/products` - Create a new product *(Admin)*
 
-#### 🛒 Cart Management
+#### Cart Management
 - `GET /api/v1/cart` - Fetch authenticated user's active cart
 - `POST /api/v1/cart/items` - Add item to cart
 - `DELETE /api/v1/cart/items/{itemId}` - Remove item from cart
 
-#### 📦 Order Management
+#### Order Management
 - `POST /api/v1/orders` - Convert active cart into an order *(Triggers Saga & RabbitMQ Event)*
 - `GET /api/v1/orders` - Fetch user order history
 - `PATCH /api/v1/orders/{id}/status?status=COMPLETED` - Update order status *(Admin)*
 
-### 💻 Getting Started (Docker Compose)
+### Getting Started (Docker Compose)
 
 Because `compose.yaml` orchestrates the microservices ecosystem together, clone all four repositories into the same parent directory:
 
 1. **Clone all microservice repositories:**
    ```bash
    mkdir ecommerce-platform && cd ecommerce-platform
-    git clone https://github.com/yusufkayiss/api-gateway.git
-    git clone https://github.com/yusufkayiss/ecommerce-core-api.git
-    git clone https://github.com/yusufkayiss/payment-service.git
-    git clone https://github.com/yusufkayiss/notification-service.git
+   git clone https://github.com/yusufkayiss/api-gateway.git
+   git clone https://github.com/yusufkayiss/ecommerce-core-api.git
+   git clone https://github.com/yusufkayiss/payment-service.git
+   git clone https://github.com/yusufkayiss/notification-service.git
    ```
 
 2. **Start the entire stack via Docker Compose:**
@@ -107,7 +107,7 @@ Because `compose.yaml` orchestrates the microservices ecosystem together, clone 
    docker compose ps
    ```
 
-### 📊 Performance & Load Testing (k6 + Kubernetes HPA)
+### Performance & Load Testing (k6 + Kubernetes HPA)
 
 Validated end-to-end throughput, latency SLAs, rate-limiting, and autoscaling under concurrent load on Kubernetes (`100` indexed products, HPA `1→4`):
 
@@ -118,21 +118,21 @@ Validated end-to-end throughput, latency SLAs, rate-limiting, and autoscaling un
 
 ---
 
-## 📍 Türkçe
+## Türkçe
 
-### 🚀 Genel Bakış
+### Genel Bakış
 Modern e-ticaret sistemleri için tasarlanmış; dağıtık, ölçeklenebilir ve olay güdümlü (event-driven) mikroservis backend platformu. Bu depo, temel iş kurallarını barındıran **Core Domain API** servisini (Kimlik Doğrulama/RBAC, Katalog, Elasticsearch Arama, Sepet, Sipariş ve Saga Stok Orkestrasyonu) ve tüm altyapıyı ayağa kaldıran **Docker Compose** / **Kubernetes** yapılandırmalarını içerir.
 
-### 🧩 Mikroservis Ekosistemi
+### Mikroservis Ekosistemi
 
 | Servis | GitHub Deposu | Port | Teknoloji Yığını | Sorumluluk |
 | :--- | :--- | :---: | :--- | :--- |
 | **API Gateway** | [`api-gateway`](https://github.com/yusufkayiss/api-gateway) | `8080` | Java 21, Spring Cloud Gateway, Redis, Resilience4j | Tek giriş noktası, JWT doğrulama, `X-User-Id` başlık enjeksiyonu, Rate Limiting ve Circuit Breaker |
-| **Core Domain API** | **`ecommerce-core-api`** *(bu repo)* | **`8081`** | **Java 17, Spring Boot 3.2, PostgreSQL, Redis, Elasticsearch, RabbitMQ** | **Auth/RBAC, Katalog, Arama, Sepet, Transactional Outbox ve Saga Stok Orkestratörü** |
+| **Core Domain API** | `ecommerce-core-api` *(bu repo)* | `8081` | Java 17, Spring Boot 3.2, PostgreSQL, Redis, Elasticsearch, RabbitMQ | Auth/RBAC, Katalog, Arama, Sepet, Transactional Outbox ve Saga Stok Orkestratörü |
 | **Payment Service** | [`payment-service`](https://github.com/yusufkayiss/payment-service) | `8083` | Java 21, Spring Boot 3.2, PostgreSQL, Flyway, RabbitMQ, Redis | Idempotent ödeme işleme, Transactional Outbox ve Saga telafi (compensation) olayları |
 | **Notification Service** | [`notification-service`](https://github.com/yusufkayiss/notification-service) | `8082` | Java 21, Spring Boot 4.x, RabbitMQ, Brave/Zipkin | RabbitMQ üzerinden sipariş/ödeme olaylarını dinleyip asenkron bildirim işleme |
 
-### 📐 Sistem Mimarisi
+### Sistem Mimarisi
 
 ```mermaid
 graph TD
@@ -152,7 +152,7 @@ graph TD
     Rabbit -->|Saga Telafi / Sipariş Güncelleme| CoreAPI
 ```
 
-### ✨ Öne Çıkan Mimari Özellikler
+### Öne Çıkan Mimari Özellikler
 - **Merkezi Gateway Güvenliği:** JWT doğrulamasını ağ geçidi katmanında yapar, sahte `X-User-Id` başlıklarını temizler, Redis tabanlı hız sınırlama (Rate Limiting) ve Resilience4j Circuit Breaker uygular.
 - **Transactional Outbox & Olay Güdümlü Saga:** Sipariş kaydı ile alan olaylarını PostgreSQL üzerinde tek bir ACID transaction içinde yazarak veri tutarsızlığını önler; asenkron ödeme (`payment-service`) ve başarısız işlemlerde otomatik stok geri alma (Saga compensation) akışını yönetir.
 - **Yüksek Hızlı Katalog Arama & Önbellekleme:** Düşük gecikmeli ürün sorguları için **Elasticsearch** indeksleme, **Redis** dağıtık önbellek ve **Resilience4j** fallback mekanizmalarını birleştirir.
@@ -160,7 +160,7 @@ graph TD
 - **Uçtan Uca Gözlemlenebilirlik & Otomatik Test:** Dağıtık izleme (distributed tracing) bağlam aktarımı, Prometheus Actuator metrikleri ve CI hattında **Testcontainers** entegrasyon testlerini destekler.
 - **Merkezi Hata Yönetimi:** `@RestControllerAdvice` ile tüm istisnaları standartlaştırılmış JSON hata yanıtlarına dönüştürür.
 
-### 📖 API Dokümantasyonu & Endpoint'ler
+### API Dokümantasyonu & Endpoint'ler
 
 Tüm istemci istekleri **API Gateway** (`http://localhost:8080`) üzerinden yönlendirilir.  
 Doğrudan Core API dokümantasyonu ve yönetim panelleri:
@@ -168,38 +168,38 @@ Doğrudan Core API dokümantasyonu ve yönetim panelleri:
 - **OpenAPI Şeması:** `http://localhost:8081/v3/api-docs`
 - **RabbitMQ Yönetim Paneli:** `http://localhost:15672` (`guest` / `guest`)
 
-#### 🔐 Kimlik Doğrulama (Auth)
+#### Kimlik Doğrulama (Auth)
 - `POST /api/v1/auth/register` - Yeni kullanıcı kaydı
 - `POST /api/v1/auth/authenticate` - Giriş yapma ve JWT Token alımı
 
-#### 🏷️ Katalog (Kategori & Ürün)
+#### Katalog (Kategori & Ürün)
 - `GET /api/v1/categories` - Kategorileri listeleme
 - `POST /api/v1/categories` - Yeni kategori oluşturma *(Admin)*
 - `GET /api/v1/products` - Ürünleri listeleme ve arama
 - `GET /api/v1/products/{id}` - Ürün detayı ve güncel stok bilgisi
 - `POST /api/v1/products` - Yeni ürün oluşturma *(Admin)*
 
-#### 🛒 Sepet Yönetimi (Cart)
+#### Sepet Yönetimi (Cart)
 - `GET /api/v1/cart` - Aktif kullanıcı sepetini getirme
 - `POST /api/v1/cart/items` - Sepete ürün ekleme
 - `DELETE /api/v1/cart/items/{itemId}` - Sepetten ürün çıkarma
 
-#### 📦 Sipariş İşlemleri (Orders)
+#### Sipariş İşlemleri (Orders)
 - `POST /api/v1/orders` - Aktif sepeti siparişe dönüştürme *(Saga & RabbitMQ Olayı Tetikler)*
 - `GET /api/v1/orders` - Kullanıcı sipariş geçmişini listeleme
 - `PATCH /api/v1/orders/{id}/status?status=COMPLETED` - Sipariş durumunu güncelleme *(Admin)*
 
-### 💻 Kurulum Adımları (Docker Compose)
+### Kurulum Adımları (Docker Compose)
 
 `compose.yaml` dosyası mikroservis ekosistemini birlikte orkestre ettiği için dört repoyu da aynı ana klasör altına klonlayın:
 
 1. **Tüm mikroservis depolarını klonlayın:**
    ```bash
-    mkdir ecommerce-platform && cd ecommerce-platform
-    git clone https://github.com/yusufkayiss/api-gateway.git
-    git clone https://github.com/yusufkayiss/ecommerce-core-api.git
-    git clone https://github.com/yusufkayiss/payment-service.git
-    git clone https://github.com/yusufkayiss/notification-service.git
+   mkdir ecommerce-platform && cd ecommerce-platform
+   git clone https://github.com/yusufkayiss/api-gateway.git
+   git clone https://github.com/yusufkayiss/ecommerce-core-api.git
+   git clone https://github.com/yusufkayiss/payment-service.git
+   git clone https://github.com/yusufkayiss/notification-service.git
    ```
 
 2. **Tüm sistemi Docker Compose ile ayağa kaldırın:**
@@ -213,7 +213,7 @@ Doğrudan Core API dokümantasyonu ve yönetim panelleri:
    docker compose ps
    ```
 
-### 📊 Performans, Yük & Stres Testleri (k6 + Kubernetes HPA)
+### Performans, Yük & Stres Testleri (k6 + Kubernetes HPA)
 
 Kubernetes ortamında (`100` indekslenmiş ürün, HPA `1→4`) eşzamanlı trafik altında throughput, gecikme (latency), rate-limiting ve darboğaz analizleri tamamlanmıştır:
 
