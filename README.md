@@ -97,6 +97,17 @@ Because `compose.yaml` builds all three microservices together, clone the reposi
 
 ---
 
+### 📊 Performance & Load Testing (k6 + Kubernetes HPA)
+
+Validated end-to-end throughput, latency SLAs, rate-limiting, and autoscaling under concurrent load on Kubernetes (`100` indexed products, HPA `1→4`):
+
+* **Load Test (50 VUs — 80% Browse / 20% Checkout):** `11,030` requests (`122.07 req/s`), **`0.00%` error rate**, `p(95) = 198.38 ms`, `p(99) = 325.90 ms`.
+* **In-Cluster Stress Test (150 VUs — 2m):** `38,863` requests (**`323.68 req/s`**), **`0.00%` error rate**, `p(95) = 713.27 ms` across `4/4` HPA replicas (`400% / 50%` CPU).
+* **API Gateway Rate-Limiting:** Burst test verified Redis-backed protection (`45× 200 OK`, `13× 429 Too Many Requests`, `0× 5xx`).
+* **Full Benchmark & Bottleneck Root-Cause Report:** See [`load-tests/BENCHMARK_REPORT.md`](load-tests/BENCHMARK_REPORT.md).
+
+---
+
 ## 📍 Türkçe
 
 ### 🚀 Genel Bakış
@@ -184,3 +195,14 @@ Doğrudan Core API dokümantasyonu ve yönetim panelleri:
    ```bash
    docker compose ps
    ```
+
+---
+
+### 📊 Performans, Yük & Stres Testleri (k6 + Kubernetes HPA)
+
+Kubernetes ortamında (`100` indekslenmiş ürün, HPA `1→4`) eşzamanlı trafik altında throughput, gecikme (latency), rate-limiting ve darboğaz analizleri tamamlanmıştır:
+
+* **Yük Testi (50 VU — %80 Okuma / %20 Sepet & Sipariş):** `11.030` istek (`122.07 req/s`), **`%0.00` hata oranı**, `p(95) = 198.38 ms`, `p(99) = 325.90 ms`.
+* **Cluster İçi Stres Testi (150 VU — 2 dk):** `38.863` istek (**`323.68 req/s`**), **`%0.00` hata oranı**, `p(95) = 713.27 ms` (`4/4` HPA replikası, `%400 / %50` CPU).
+* **API Gateway Rate-Limiting:** Ani burst trafiğinde Redis tabanlı koruma doğrulandı (`45× 200 OK`, `13× 429 Too Many Requests`, `0× 5xx`).
+* **Detaylı Benchmark ve Darboğaz Kök Neden Raporu:** [`load-tests/BENCHMARK_REPORT.md`](load-tests/BENCHMARK_REPORT.md).
