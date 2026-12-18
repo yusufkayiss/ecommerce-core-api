@@ -39,3 +39,5 @@ build/
 application-local.yml
 *.pem
 *.key
+application-local.yaml
+k8s/02-secret.yaml
