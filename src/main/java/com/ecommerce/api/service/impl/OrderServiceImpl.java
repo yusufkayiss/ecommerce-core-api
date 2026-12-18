@@ -26,6 +26,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -78,16 +79,18 @@ public class OrderServiceImpl implements OrderService {
 
         BigDecimal totalAmount = BigDecimal.ZERO;
 
-        for (CartItem cartItem : cart.getItems()) {
+        // Deterministik kilit sırası (productId artan) ile AB-BA deadlock riskini önle
+        List<CartItem> sortedItems = new ArrayList<>(cart.getItems());
+        sortedItems.sort(Comparator.comparing(item -> item.getProduct().getId()));
+
+        for (CartItem cartItem : sortedItems) {
             Product product = cartItem.getProduct();
 
-            if (product.getStockQuantity() < cartItem.getQuantity()) {
+            // Atomik koşullu stok düşümü: eşzamanlı isteklerde overselling önlenir
+            int updated = productRepository.decrementStock(product.getId(), cartItem.getQuantity());
+            if (updated == 0) {
                 throw new RuntimeException("Stok yetersiz: " + product.getName());
             }
-
-            // Stok Düşürme
-            product.setStockQuantity(product.getStockQuantity() - cartItem.getQuantity());
-            productRepository.save(product);
 
             BigDecimal itemTotalPrice = product.getPrice().multiply(BigDecimal.valueOf(cartItem.getQuantity()));
             totalAmount = totalAmount.add(itemTotalPrice);
@@ -201,19 +204,21 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional
     public void completeOrderPayment(Long orderId) {
-        Order order = orderRepository.findById(orderId)
-                .orElseThrow(() -> new ResourceNotFoundException("Sipariş bulunamadı: " + orderId));
-
-        if (order.getStatus() == OrderStatus.COMPLETED) {
+        int updated = orderRepository.transitionStatus(orderId, OrderStatus.COMPLETED, OrderStatus.CANCELLED);
+        if (updated == 1) {
             return;
         }
 
-        if (order.getStatus() == OrderStatus.CANCELLED) {
-            throw new IllegalStateException("İptal edilmiş sipariş tamamlanamaz: " + orderId);
+        OrderStatus currentStatus = orderRepository.findStatusById(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Sipariş bulunamadı: " + orderId));
+
+        if (currentStatus == OrderStatus.COMPLETED) {
+            return;
         }
 
-        order.setStatus(OrderStatus.COMPLETED);
-        orderRepository.save(order);
+        if (currentStatus == OrderStatus.CANCELLED) {
+            throw new IllegalStateException("İptal edilmiş sipariş tamamlanamaz: " + orderId);
+        }
     }
 
     @Override
@@ -222,22 +227,26 @@ public class OrderServiceImpl implements OrderService {
         Order order = orderRepository.findWithItemsById(orderId)
                 .orElseThrow(() -> new ResourceNotFoundException("Sipariş bulunamadı: " + orderId));
 
-        if (order.getStatus() == OrderStatus.CANCELLED) {
+        int updated = orderRepository.transitionStatus(orderId, OrderStatus.CANCELLED, OrderStatus.COMPLETED);
+        if (updated == 0) {
+            OrderStatus currentStatus = orderRepository.findStatusById(orderId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Sipariş bulunamadı: " + orderId));
+            if (currentStatus == OrderStatus.CANCELLED) {
+                return;
+            }
+            if (currentStatus == OrderStatus.COMPLETED) {
+                throw new IllegalStateException("Tamamlanmış sipariş iptal edilemez: " + orderId);
+            }
             return;
         }
 
-        if (order.getStatus() == OrderStatus.COMPLETED) {
-            throw new IllegalStateException("Tamamlanmış sipariş iptal edilemez: " + orderId);
-        }
+        // Çift iade ve deadlock riskini önleyerek atomik stok iadesi
+        List<OrderItem> sortedItems = new ArrayList<>(order.getItems());
+        sortedItems.sort(Comparator.comparing(item -> item.getProduct().getId()));
 
-        for (OrderItem item : order.getItems()) {
-            Product product = item.getProduct();
-            product.setStockQuantity(product.getStockQuantity() + item.getQuantity());
-            productRepository.save(product);
+        for (OrderItem item : sortedItems) {
+            productRepository.incrementStock(item.getProduct().getId(), item.getQuantity());
         }
-
-        order.setStatus(OrderStatus.CANCELLED);
-        orderRepository.save(order);
 
         evictProductCaches();
     }
