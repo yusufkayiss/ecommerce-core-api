@@ -1,5 +1,7 @@
 package com.ecommerce.api.integration;
 
+import org.springframework.test.context.TestPropertySource;
+
 import com.ecommerce.api.AbstractIntegrationTest;
 import com.ecommerce.api.config.RabbitMQConfig;
 import com.ecommerce.api.dto.event.PaymentFailedEvent;
@@ -55,6 +57,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 })
 @AutoConfigureMockMvc
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
+@TestPropertySource(properties = "payments.simulator.enabled=true")
 class OrderEndToEndIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired
