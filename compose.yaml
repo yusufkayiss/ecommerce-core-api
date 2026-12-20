@@ -43,6 +43,7 @@ services:
       - TRACING_PROBABILITY=${TRACING_PROBABILITY}
       - JWT_SECRET_KEY=${JWT_SECRET_KEY:?JWT_SECRET_KEY is required}
       - JWT_EXPIRATION=${JWT_EXPIRATION}
+      - PAYMENTS_SIMULATOR_ENABLED=true
     depends_on:
       postgres:
         condition: service_healthy
