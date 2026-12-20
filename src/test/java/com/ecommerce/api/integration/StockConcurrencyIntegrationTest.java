@@ -109,8 +109,10 @@ class StockConcurrencyIntegrationTest extends AbstractIntegrationTest {
                     startLatch.await();
                     orderService.createOrder(userId, "idem-conc-" + UUID.randomUUID());
                     successCount.incrementAndGet();
-                } catch (Exception ex) {
+                } catch (InsufficientStockException ex) {
                     failureCount.incrementAndGet();
+                } catch (Exception ex) {
+                    unexpectedCount.incrementAndGet();
                 } finally {
                     doneLatch.countDown();
                 }

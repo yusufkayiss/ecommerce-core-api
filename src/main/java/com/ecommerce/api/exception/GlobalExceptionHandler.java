@@ -119,7 +119,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler({IdempotencyConflictException.class, InsufficientStockException.class, DuplicateResourceException.class})
     public ResponseEntity<ErrorResponse> handleIdempotencyConflict(
-            IdempotencyConflictException ex, HttpServletRequest request) {
+            RuntimeException ex, HttpServletRequest request) {
         return buildResponse(HttpStatus.CONFLICT, ex.getMessage(), request);
     }
 

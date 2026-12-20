@@ -1,4 +1,12 @@
 package com.ecommerce.api.exception;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.test.web.servlet.MockMvc;
+import org.junit.jupiter.api.DisplayName;
 
 import com.ecommerce.api.dto.response.ErrorResponse;
 import org.junit.jupiter.api.BeforeEach;
@@ -87,5 +95,56 @@ class GlobalExceptionHandlerTest {
                 new AccessDeniedException("denied"), request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+    }
+
+    private MockMvc conflictMockMvc() {
+        return MockMvcBuilders.standaloneSetup(new FailingTestController())
+                .setControllerAdvice(handler)
+                .build();
+    }
+
+    @Test
+    @DisplayName("InsufficientStockException 409 Conflict ve ErrorResponse donmeli")
+    void shouldReturn409ForInsufficientStock() throws Exception {
+        conflictMockMvc().perform(get("/test/conflict/stock"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.message").value("Stok yetersiz: Mouse"));
+    }
+
+    @Test
+    @DisplayName("DuplicateResourceException 409 Conflict ve ErrorResponse donmeli")
+    void shouldReturn409ForDuplicateResource() throws Exception {
+        conflictMockMvc().perform(get("/test/conflict/duplicate"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.message").value("SKU zaten mevcut: SKU-1"));
+    }
+
+    @Test
+    @DisplayName("IdempotencyConflictException 409 Conflict ve ErrorResponse donmeli")
+    void shouldReturn409ForIdempotencyConflict() throws Exception {
+        conflictMockMvc().perform(get("/test/conflict/idempotency"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.status").value(409))
+                .andExpect(jsonPath("$.message").value("Ayni istek isleniyor"));
+    }
+
+    @RestController
+    static class FailingTestController {
+        @GetMapping("/test/conflict/stock")
+        void stock() {
+            throw new InsufficientStockException("Stok yetersiz: Mouse");
+        }
+
+        @GetMapping("/test/conflict/duplicate")
+        void duplicate() {
+            throw new DuplicateResourceException("SKU zaten mevcut: SKU-1");
+        }
+
+        @GetMapping("/test/conflict/idempotency")
+        void idempotency() {
+            throw new IdempotencyConflictException("Ayni istek isleniyor");
+        }
     }
 }
