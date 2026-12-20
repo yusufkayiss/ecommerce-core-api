@@ -14,6 +14,8 @@ spring:
     username: ${DB_USERNAME:postgres}
     password: ${DB_PASSWORD:postgres}
     driver-class-name: org.postgresql.Driver
+    hikari:
+      transaction-isolation: TRANSACTION_READ_COMMITTED
   jpa:
     database-platform: org.hibernate.dialect.PostgreSQLDialect
     hibernate:

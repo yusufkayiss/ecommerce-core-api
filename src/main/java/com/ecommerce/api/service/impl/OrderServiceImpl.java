@@ -20,6 +20,7 @@ import io.micrometer.tracing.Tracer;
 import io.micrometer.tracing.propagation.Propagator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.Cache;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.cache.CacheManager;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,6 +37,8 @@ import java.util.Map;
 @Service
 @RequiredArgsConstructor
 public class OrderServiceImpl implements OrderService {
+
+    private static final int MAX_CONCURRENCY_RETRIES = 3;
 
     private final OrderRepository orderRepository;
     private final CartRepository cartRepository;
@@ -61,8 +64,21 @@ public class OrderServiceImpl implements OrderService {
                 userId,
                 idempotencyKey,
                 OrderResponse.class,
-                () -> transactionTemplate.execute(status -> executeCreateOrder(userId))
+                () -> executeCreateOrderWithRetry(userId)
         );
+    }
+
+    private OrderResponse executeCreateOrderWithRetry(Long userId) {
+        for (int attempt = 1; attempt <= MAX_CONCURRENCY_RETRIES; attempt++) {
+            try {
+                return transactionTemplate.execute(status -> executeCreateOrder(userId));
+            } catch (ConcurrencyFailureException ex) {
+                if (attempt == MAX_CONCURRENCY_RETRIES) {
+                    throw ex;
+                }
+            }
+        }
+        throw new IllegalStateException("Sipariş oluşturma yeniden deneme limiti aşıldı");
     }
 
     private OrderResponse executeCreateOrder(Long userId) {
