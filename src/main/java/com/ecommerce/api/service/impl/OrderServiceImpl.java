@@ -6,6 +6,8 @@ import com.ecommerce.api.dto.response.OrderItemResponse;
 import com.ecommerce.api.dto.response.OrderResponse;
 import com.ecommerce.api.entity.*;
 import com.ecommerce.api.exception.ResourceNotFoundException;
+import com.ecommerce.api.exception.BadRequestException;
+import com.ecommerce.api.exception.InsufficientStockException;
 import com.ecommerce.api.repository.CartRepository;
 import com.ecommerce.api.repository.OrderRepository;
 import com.ecommerce.api.repository.OutboxEventRepository;
@@ -68,7 +70,7 @@ public class OrderServiceImpl implements OrderService {
                 .orElseThrow(() -> new ResourceNotFoundException("Sepet bulunamadı"));
 
         if (cart.getItems().isEmpty()) {
-            throw new RuntimeException("Boş sepet ile sipariş oluşturulamaz");
+            throw new BadRequestException("Boş sepet ile sipariş oluşturulamaz");
         }
 
         Order order = Order.builder()
@@ -89,7 +91,7 @@ public class OrderServiceImpl implements OrderService {
             // Atomik koşullu stok düşümü: eşzamanlı isteklerde overselling önlenir
             int updated = productRepository.decrementStock(product.getId(), cartItem.getQuantity());
             if (updated == 0) {
-                throw new RuntimeException("Stok yetersiz: " + product.getName());
+                throw new InsufficientStockException("Stok yetersiz: " + product.getName());
             }
 
             BigDecimal itemTotalPrice = product.getPrice().multiply(BigDecimal.valueOf(cartItem.getQuantity()));
@@ -175,7 +177,7 @@ public class OrderServiceImpl implements OrderService {
                 .orElseThrow(() -> new ResourceNotFoundException("Sipariş bulunamadı: " + orderId));
 
         if (!order.getUser().getId().equals(userId)) {
-            throw new RuntimeException("Bu siparişi görüntüleme yetkiniz yok");
+            throw new ResourceNotFoundException("Bu siparişi görüntüleme yetkiniz yok");
         }
 
         return mapToResponse(order);

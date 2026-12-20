@@ -4,7 +4,9 @@ import com.ecommerce.api.AbstractIntegrationTest;
 import com.ecommerce.api.entity.Category;
 import com.ecommerce.api.entity.Product;
 import com.ecommerce.api.entity.User;
+import com.ecommerce.api.exception.InsufficientStockException;
 import com.ecommerce.api.repository.CategoryRepository;
+import com.ecommerce.api.repository.OrderRepository;
 import com.ecommerce.api.repository.ProductRepository;
 import com.ecommerce.api.repository.UserRepository;
 import com.ecommerce.api.service.CartService;
@@ -38,6 +40,9 @@ class StockConcurrencyIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired
     private CartService cartService;
+
+    @Autowired
+    private OrderRepository orderRepository;
 
     @Autowired
     private CategoryRepository categoryRepository;
@@ -95,6 +100,7 @@ class StockConcurrencyIntegrationTest extends AbstractIntegrationTest {
 
         AtomicInteger successCount = new AtomicInteger(0);
         AtomicInteger failureCount = new AtomicInteger(0);
+        AtomicInteger unexpectedCount = new AtomicInteger(0);
 
         for (Long userId : userIds) {
             executor.submit(() -> {
@@ -119,6 +125,12 @@ class StockConcurrencyIntegrationTest extends AbstractIntegrationTest {
         assertThat(finished).isTrue();
         assertThat(successCount.get()).isEqualTo(initialStock);
         assertThat(failureCount.get()).isEqualTo(concurrentUsers - initialStock);
+        assertThat(unexpectedCount.get()).isZero();
+
+        long createdOrders = orderRepository.findAll().stream()
+                .filter(order -> userIds.contains(order.getUser().getId()))
+                .count();
+        assertThat(createdOrders).isEqualTo(initialStock);
 
         Product updatedProduct = productRepository.findById(product.getId()).orElseThrow();
         assertThat(updatedProduct.getStockQuantity()).isZero();

@@ -5,6 +5,7 @@ import com.ecommerce.api.dto.response.ProductResponse;
 import com.ecommerce.api.entity.Category;
 import com.ecommerce.api.entity.Product;
 import com.ecommerce.api.exception.ResourceNotFoundException;
+import com.ecommerce.api.exception.DuplicateResourceException;
 import com.ecommerce.api.repository.CategoryRepository;
 import com.ecommerce.api.repository.ProductRepository;
 import com.ecommerce.api.service.ProductSearchService;
@@ -30,7 +31,7 @@ public class ProductServiceImpl implements ProductService {
     @CacheEvict(value = {"products", "products_by_category"}, allEntries = true)
     public ProductResponse createProduct(CreateProductRequest request) {
         if (productRepository.existsBySku(request.getSku())) {
-            throw new RuntimeException("Bu SKU koduna sahip bir ürün zaten mevcut: " + request.getSku());
+            throw new DuplicateResourceException("Bu SKU koduna sahip bir ürün zaten mevcut: " + request.getSku());
         }
 
         Category category = categoryRepository.findById(request.getCategoryId())
@@ -87,7 +88,7 @@ public class ProductServiceImpl implements ProductService {
                 .orElseThrow(() -> new ResourceNotFoundException("Ürün bulunamadı: " + id));
 
         if (!product.getSku().equals(request.getSku()) && productRepository.existsBySku(request.getSku())) {
-            throw new RuntimeException("Bu SKU koduna sahip başka bir ürün mevcut: " + request.getSku());
+            throw new DuplicateResourceException("Bu SKU koduna sahip başka bir ürün mevcut: " + request.getSku());
         }
 
         Category category = categoryRepository.findById(request.getCategoryId())
