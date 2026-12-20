@@ -80,7 +80,7 @@ All client requests are routed through the **API Gateway** at `http://localhost:
 
 ## Getting Started (Docker Compose)
 
-> Note: In Docker Compose, the payment flow runs via the built-in simulator in `ecommerce-core-api` (`PAYMENTS_SIMULATOR_ENABLED=true`).
+> Note: In Docker Compose, payments are handled by `payment-service` (built-in simulator is disabled via `PAYMENTS_SIMULATOR_ENABLED=false`).
 
 Because `compose.yaml` currently orchestrates `api-gateway`, `ecommerce-core-api`, and `notification-service`, clone these three repositories into the same parent directory (`payment-service` is not yet included in `compose.yaml`):
 

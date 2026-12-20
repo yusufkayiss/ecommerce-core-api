@@ -43,7 +43,7 @@ services:
       - TRACING_PROBABILITY=${TRACING_PROBABILITY}
       - JWT_SECRET_KEY=${JWT_SECRET_KEY:?JWT_SECRET_KEY is required}
       - JWT_EXPIRATION=${JWT_EXPIRATION}
-      - PAYMENTS_SIMULATOR_ENABLED=true
+      - PAYMENTS_SIMULATOR_ENABLED=false
     depends_on:
       postgres:
         condition: service_healthy
@@ -58,6 +58,29 @@ services:
     networks:
       - ecommerce-network
 
+  payment-service:
+    build: ../payment-service
+    container_name: payment-service
+    ports:
+      - "8083:8083"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/payment_db
+      - DB_USERNAME=${DB_USERNAME}
+      - DB_PASSWORD=${DB_PASSWORD:?DB_PASSWORD is required}
+      - RABBITMQ_HOST=${RABBITMQ_HOST}
+      - RABBITMQ_PORT=${RABBITMQ_PORT}
+      - RABBITMQ_USERNAME=${RABBITMQ_USERNAME}
+      - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD is required}
+      - MANAGEMENT_ZIPKIN_TRACING_ENDPOINT=${ZIPKIN_ENDPOINT}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      zipkin:
+        condition: service_started
+    networks:
+      - ecommerce-network
   notification-service:
     build: ../notification-service
     container_name: notification-service
