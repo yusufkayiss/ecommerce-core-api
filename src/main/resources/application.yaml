@@ -42,7 +42,7 @@ spring:
       observation-enabled: true
     listener:
       simple:
-        observation-enabled: true
+        observation-enabled: false
   cache:
     type: redis
     redis:

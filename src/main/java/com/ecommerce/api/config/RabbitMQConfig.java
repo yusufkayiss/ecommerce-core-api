@@ -1,4 +1,5 @@
 package com.ecommerce.api.config;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
@@ -29,6 +30,7 @@ public class RabbitMQConfig {
     public static final String ROUTING_KEY_PAYMENT_FAILED = "payment.failed";
 
     @Bean
+    @ConditionalOnProperty(name = "payments.simulator.enabled", havingValue = "true")
     public Queue orderCreatedQueue() {
         return QueueBuilder.durable(QUEUE_ORDER_CREATED)
                 .withArgument("x-dead-letter-exchange", EXCHANGE_ORDER_DLX)
@@ -42,6 +44,7 @@ public class RabbitMQConfig {
     }
 
     @Bean
+    @ConditionalOnProperty(name = "payments.simulator.enabled", havingValue = "true")
     public Binding binding(Queue orderCreatedQueue, TopicExchange orderExchange) {
         return BindingBuilder
                 .bind(orderCreatedQueue)
