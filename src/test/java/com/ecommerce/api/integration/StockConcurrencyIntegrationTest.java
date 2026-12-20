@@ -26,6 +26,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -101,6 +102,7 @@ class StockConcurrencyIntegrationTest extends AbstractIntegrationTest {
         AtomicInteger successCount = new AtomicInteger(0);
         AtomicInteger failureCount = new AtomicInteger(0);
         AtomicInteger unexpectedCount = new AtomicInteger(0);
+        List<String> unexpectedErrors = new CopyOnWriteArrayList<>();
 
         for (Long userId : userIds) {
             executor.submit(() -> {
@@ -113,6 +115,12 @@ class StockConcurrencyIntegrationTest extends AbstractIntegrationTest {
                     failureCount.incrementAndGet();
                 } catch (Exception ex) {
                     unexpectedCount.incrementAndGet();
+                    Throwable root = ex;
+                    while (root.getCause() != null) {
+                        root = root.getCause();
+                    }
+                    unexpectedErrors.add(ex.getClass().getSimpleName() + ": " + ex.getMessage()
+                            + (root != ex ? " | root=" + root.getClass().getSimpleName() + ": " + root.getMessage() : ""));
                 } finally {
                     doneLatch.countDown();
                 }
@@ -125,6 +133,7 @@ class StockConcurrencyIntegrationTest extends AbstractIntegrationTest {
         executor.shutdown();
 
         assertThat(finished).isTrue();
+        assertThat(unexpectedErrors).as("Beklenmedik hatalar").isEmpty();
         assertThat(successCount.get()).isEqualTo(initialStock);
         assertThat(failureCount.get()).isEqualTo(concurrentUsers - initialStock);
         assertThat(unexpectedCount.get()).isZero();
