@@ -10,11 +10,19 @@ import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Set;
 
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class StripeWebhookStrategy implements PaymentWebhookStrategy {
+
+    private static final String EVENT_PAYMENT_SUCCEEDED = "payment_intent.succeeded";
+    private static final String EVENT_PAYMENT_FAILED = "payment_intent.payment_failed";
+    private static final Set<String> SUPPORTED_EVENT_TYPES = Set.of(
+            EVENT_PAYMENT_SUCCEEDED,
+            EVENT_PAYMENT_FAILED
+    );
 
     private final ObjectMapper objectMapper;
 
@@ -32,7 +40,7 @@ public class StripeWebhookStrategy implements PaymentWebhookStrategy {
     @Override
     public WebhookEventData verifyAndParse(String rawPayload, String signatureHeader) {
         if (signatureHeader == null || signatureHeader.isBlank()) {
-            throw new WebhookSignatureException("Stripe-Signature başlığı eksik.");
+            throw new WebhookSignatureException("Stripe-Signature header is missing.");
         }
 
         String timestamp = null;
@@ -50,56 +58,68 @@ public class StripeWebhookStrategy implements PaymentWebhookStrategy {
         }
 
         if (timestamp == null || v1Signature == null) {
-            throw new WebhookSignatureException("Stripe-Signature formatı geçersiz (t veya v1 eksik).");
+            throw new WebhookSignatureException("Stripe-Signature format is invalid (missing t or v1).");
         }
 
         long eventTimestamp;
         try {
             eventTimestamp = Long.parseLong(timestamp);
         } catch (NumberFormatException e) {
-            throw new WebhookSignatureException("Stripe zaman damgası geçersiz.");
+            throw new WebhookSignatureException("Stripe timestamp is invalid.");
         }
 
-        // Replay Attack koruması (varsayılan 5 dakika tolerans)
+        // Replay Attack korumasi (varsayilan 5 dakika tolerans)
         long now = Instant.now().getEpochSecond();
         if (Math.abs(now - eventTimestamp) > toleranceSeconds) {
-            throw new WebhookSignatureException("Stripe webhook zaman damgası süresi dolmuş (Replay attack koruması).");
+            throw new WebhookSignatureException("Stripe webhook timestamp expired (Replay attack protection).");
         }
 
         String signedPayload = timestamp + "." + rawPayload;
         String expectedSignature = HmacUtils.hmacSha256Hex(webhookSecret, signedPayload);
 
         if (!HmacUtils.secureEquals(expectedSignature, v1Signature)) {
-            log.warn("Geçersiz Stripe webhook imzası tespit edildi!");
-            throw new WebhookSignatureException("Stripe webhook HMAC-SHA256 imzası doğrulanamadı.");
+            log.warn("Invalid Stripe webhook signature detected!");
+            throw new WebhookSignatureException("Stripe webhook HMAC-SHA256 signature verification failed.");
         }
 
         try {
             JsonNode root = objectMapper.readTree(rawPayload);
             String eventId = root.path("id").asText();
             String eventType = root.path("type").asText();
-            JsonNode dataObj = root.path("data").path("object");
 
+            if (!SUPPORTED_EVENT_TYPES.contains(eventType)) {
+                log.info("[STRIPE WEBHOOK] Desteklenmeyen olay tipi yoksayildi. eventId={}, type={}", eventId, eventType);
+                return WebhookEventData.builder()
+                        .provider(getProviderName())
+                        .eventId(eventId)
+                        .eventType(eventType)
+                        .ignored(true)
+                        .build();
+            }
+
+            JsonNode dataObj = root.path("data").path("object");
             Long orderId = dataObj.path("metadata").path("orderId").asLong();
-            // Stripe tutarı kuruş/cent cinsinden (150000 = 1500.00) gönderir
+            // Stripe tutari kurus/cent cinsinden (150000 = 1500.00) gonderir
             BigDecimal amount = BigDecimal.valueOf(dataObj.path("amount").asLong(), 2);
-            boolean isSuccess = "payment_intent.succeeded".equals(eventType);
+            boolean isSuccess = EVENT_PAYMENT_SUCCEEDED.equals(eventType);
             String failureReason = isSuccess
                     ? null
-                    : dataObj.path("last_payment_error").path("message").asText("Stripe ödeme başarısız");
+                    : dataObj.path("last_payment_error").path("message").asText("Stripe payment failed");
 
             return WebhookEventData.builder()
                     .provider(getProviderName())
                     .eventId(eventId)
+                    .eventType(eventType)
                     .orderId(orderId)
                     .amount(amount)
                     .success(isSuccess)
+                    .ignored(false)
                     .failureReason(failureReason)
                     .build();
         } catch (WebhookSignatureException e) {
             throw e;
         } catch (Exception e) {
-            throw new IllegalArgumentException("Stripe webhook JSON ayrıştırılamadı: " + e.getMessage(), e);
+            throw new IllegalArgumentException("Failed to parse Stripe webhook JSON: " + e.getMessage(), e);
         }
     }
 }

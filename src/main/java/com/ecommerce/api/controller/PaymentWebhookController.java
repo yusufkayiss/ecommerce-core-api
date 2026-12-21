@@ -1,5 +1,6 @@
 package com.ecommerce.api.controller;
 
+import com.ecommerce.api.dto.webhook.WebhookProcessingResult;
 import com.ecommerce.api.service.webhook.PaymentWebhookProcessorService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -23,11 +24,11 @@ public class PaymentWebhookController {
             @RequestBody String rawPayload,
             @RequestHeader(value = "Stripe-Signature", required = false) String stripeSignature
     ) {
-        boolean processed = webhookProcessorService.processWebhook("STRIPE", rawPayload, stripeSignature);
+        WebhookProcessingResult result = webhookProcessorService.processWebhook("STRIPE", rawPayload, stripeSignature);
 
         return ResponseEntity.ok(Map.of(
                 "provider", "STRIPE",
-                "status", processed ? "PROCESSED" : "DUPLICATE_IGNORED"
+                "status", result.name()
         ));
     }
 
@@ -37,11 +38,11 @@ public class PaymentWebhookController {
             @RequestBody String rawPayload,
             @RequestHeader(value = "X-IYZ-Signature-V3", required = false) String iyzicoSignature
     ) {
-        boolean processed = webhookProcessorService.processWebhook("IYZICO", rawPayload, iyzicoSignature);
+        WebhookProcessingResult result = webhookProcessorService.processWebhook("IYZICO", rawPayload, iyzicoSignature);
 
         return ResponseEntity.ok(Map.of(
                 "provider", "IYZICO",
-                "status", processed ? "PROCESSED" : "DUPLICATE_IGNORED"
+                "status", result.name()
         ));
     }
 }

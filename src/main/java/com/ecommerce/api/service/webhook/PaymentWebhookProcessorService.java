@@ -4,6 +4,7 @@ import com.ecommerce.api.config.RabbitMQConfig;
 import com.ecommerce.api.dto.event.PaymentCompletedEvent;
 import com.ecommerce.api.dto.event.PaymentFailedEvent;
 import com.ecommerce.api.dto.webhook.WebhookEventData;
+import com.ecommerce.api.dto.webhook.WebhookProcessingResult;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -22,6 +23,9 @@ import java.util.stream.Collectors;
 public class PaymentWebhookProcessorService {
 
     private static final String IDEMPOTENCY_PREFIX = "webhook:processed:";
+    private static final String STATE_PROCESSING = "PROCESSING";
+    private static final String STATE_PROCESSED = "PROCESSED";
+    private static final Duration PROCESSING_LOCK_TTL = Duration.ofMinutes(2);
     private static final Duration IDEMPOTENCY_TTL = Duration.ofHours(24);
 
     private final Map<String, PaymentWebhookStrategy> strategies;
@@ -42,57 +46,70 @@ public class PaymentWebhookProcessorService {
         this.rabbitTemplate = rabbitTemplate;
     }
 
-    public boolean processWebhook(String provider, String rawPayload, String signatureHeader) {
+    public WebhookProcessingResult processWebhook(String provider, String rawPayload, String signatureHeader) {
         PaymentWebhookStrategy strategy = strategies.get(provider.toUpperCase());
         if (strategy == null) {
-            throw new IllegalArgumentException("Desteklenmeyen ödeme sağlayıcı: " + provider);
+            throw new IllegalArgumentException("Unsupported payment provider: " + provider);
         }
 
-        // 1. Kriptografik imza doğrulama ve ayrıştırma
+        // 1. Kriptografik imza dogrulama ve ayristirma
         WebhookEventData eventData = strategy.verifyAndParse(rawPayload, signatureHeader);
 
-        // 2. Redis tabanlı Webhook Idempotency koruması (SETNX)
+        if (eventData.isIgnored()) {
+            log.info("[WEBHOOK IGNORED] Islem disi olay tipi yoksayildi. provider={}, eventId={}, type={}",
+                    eventData.getProvider(), eventData.getEventId(), eventData.getEventType());
+            return WebhookProcessingResult.IGNORED;
+        }
+
+        // 2. Kisa sureli PROCESSING kilidi al (es zamanli ayni istegi engeller, publish oncesi PROCESSED yazmaz)
         String redisKey = IDEMPOTENCY_PREFIX + eventData.getProvider() + ":" + eventData.getEventId();
-        Boolean isFirstTime = redisTemplate.opsForValue()
-                .setIfAbsent(redisKey, "PROCESSED", IDEMPOTENCY_TTL);
+        Boolean acquired = redisTemplate.opsForValue()
+                .setIfAbsent(redisKey, STATE_PROCESSING, PROCESSING_LOCK_TTL);
 
-        if (Boolean.FALSE.equals(isFirstTime)) {
-            log.info("[WEBHOOK IDEMPOTENCY] Mükerrer webhook engellendi. provider={}, eventId={}, orderId={}",
+        if (Boolean.FALSE.equals(acquired)) {
+            log.info("[WEBHOOK IDEMPOTENCY] Mukerrer veya islenmekte olan webhook engellendi. provider={}, eventId={}, orderId={}",
                     eventData.getProvider(), eventData.getEventId(), eventData.getOrderId());
-            return false;
+            return WebhookProcessingResult.DUPLICATE_IGNORED;
         }
 
-        // 3. RabbitMQ Saga akışına olay yayınla
-        if (eventData.isSuccess()) {
-            Long paymentId = ThreadLocalRandom.current().nextLong(100_000L, 999_999L);
-            PaymentCompletedEvent completedEvent = new PaymentCompletedEvent(
-                    paymentId,
-                    eventData.getOrderId(),
-                    eventData.getAmount(),
-                    LocalDateTime.now()
-            );
-            rabbitTemplate.convertAndSend(
-                    RabbitMQConfig.EXCHANGE_PAYMENT,
-                    RabbitMQConfig.ROUTING_KEY_PAYMENT_COMPLETED,
-                    completedEvent
-            );
-            log.info("[WEBHOOK -> SAGA] Ödeme onaylandı ve kuyruğa iletildi. provider={}, orderId={}, eventId={}",
-                    eventData.getProvider(), eventData.getOrderId(), eventData.getEventId());
-        } else {
-            PaymentFailedEvent failedEvent = new PaymentFailedEvent(
-                    eventData.getOrderId(),
-                    eventData.getFailureReason(),
-                    LocalDateTime.now()
-            );
-            rabbitTemplate.convertAndSend(
-                    RabbitMQConfig.EXCHANGE_PAYMENT,
-                    RabbitMQConfig.ROUTING_KEY_PAYMENT_FAILED,
-                    failedEvent
-            );
-            log.warn("[WEBHOOK -> SAGA] Ödeme başarısız ve telafi akışı tetiklendi. provider={}, orderId={}, sebep={}",
-                    eventData.getProvider(), eventData.getOrderId(), eventData.getFailureReason());
+        // 3. RabbitMQ Saga akisina olay yayinla; basarisizsa kilidi serbest birak
+        try {
+            if (eventData.isSuccess()) {
+                Long paymentId = ThreadLocalRandom.current().nextLong(100_000L, 999_999L);
+                PaymentCompletedEvent completedEvent = new PaymentCompletedEvent(
+                        paymentId,
+                        eventData.getOrderId(),
+                        eventData.getAmount(),
+                        LocalDateTime.now()
+                );
+                rabbitTemplate.convertAndSend(
+                        RabbitMQConfig.EXCHANGE_PAYMENT,
+                        RabbitMQConfig.ROUTING_KEY_PAYMENT_COMPLETED,
+                        completedEvent
+                );
+                log.info("[WEBHOOK -> SAGA] Odeme onaylandi ve kuyruga iletildi. provider={}, orderId={}, eventId={}",
+                        eventData.getProvider(), eventData.getOrderId(), eventData.getEventId());
+            } else {
+                PaymentFailedEvent failedEvent = new PaymentFailedEvent(
+                        eventData.getOrderId(),
+                        eventData.getFailureReason(),
+                        LocalDateTime.now()
+                );
+                rabbitTemplate.convertAndSend(
+                        RabbitMQConfig.EXCHANGE_PAYMENT,
+                        RabbitMQConfig.ROUTING_KEY_PAYMENT_FAILED,
+                        failedEvent
+                );
+                log.warn("[WEBHOOK -> SAGA] Odeme basarisiz ve telafi akisi tetiklendi. provider={}, orderId={}, sebep={}",
+                        eventData.getProvider(), eventData.getOrderId(), eventData.getFailureReason());
+            }
+        } catch (RuntimeException e) {
+            redisTemplate.delete(redisKey);
+            throw e;
         }
 
-        return true;
+        // 4. Publish basarili olduktan SONRA 24 saatlik PROCESSED isaretini yaz
+        redisTemplate.opsForValue().set(redisKey, STATE_PROCESSED, IDEMPOTENCY_TTL);
+        return WebhookProcessingResult.PROCESSED;
     }
 }

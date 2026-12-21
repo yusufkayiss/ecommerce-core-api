@@ -9,9 +9,11 @@ import java.math.BigDecimal;
 @Builder
 public class WebhookEventData {
     private String provider;       // "STRIPE" veya "IYZICO"
-    private String eventId;        // Idempotency için benzersiz olay ID'si
-    private Long orderId;          // Sistemdeki sipariş ID'si
-    private BigDecimal amount;     // Ödeme tutarı
-    private boolean success;       // Ödeme başarılı mı?
-    private String failureReason;  // Başarısızsa nedeni
+    private String eventId;        // Idempotency icin benzersiz olay ID'si
+    private String eventType;      // Ornegin: payment_intent.succeeded
+    private Long orderId;          // Sistemdeki siparis ID'si
+    private BigDecimal amount;     // Odeme tutari
+    private boolean success;       // Odeme basarili mi?
+    private boolean ignored;       // Desteklenmeyen/yoksayilan olay tipi mi?
+    private String failureReason;  // Basarisizsa nedeni
 }
