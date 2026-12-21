@@ -14,7 +14,7 @@ Event-driven e-commerce backend platform built with **Spring Boot**, **Spring Cl
 
 ## Overview
 
-A distributed, event-driven backend architecture designed for modern e-commerce systems. This repository hosts the **Core Domain API** (Authentication/RBAC, Catalog, Elasticsearch Search, Cart, Order & Saga Inventory Orchestration) alongside the root **Docker Compose** and **Kubernetes** configurations connecting the API Gateway and Notification Service (`payment-service` is not yet included in `compose.yaml`).
+A distributed, event-driven backend architecture designed for modern e-commerce systems. This repository hosts the **Core Domain API** (Authentication/RBAC, Catalog, Elasticsearch Search, Cart, Order & Saga Inventory Orchestration) alongside the root **Docker Compose** and **Kubernetes** configurations connecting the API Gateway, Notification Service, and Payment Service.
 
 ## Microservices Ecosystem
 
@@ -82,7 +82,7 @@ All client requests are routed through the **API Gateway** at `http://localhost:
 
 > Note: In Docker Compose, payments are handled by `payment-service` (built-in simulator is disabled via `PAYMENTS_SIMULATOR_ENABLED=false`).
 
-Because `compose.yaml` currently orchestrates `api-gateway`, `ecommerce-core-api`, and `notification-service`, clone these three repositories into the same parent directory (`payment-service` is not yet included in `compose.yaml`):
+Because `compose.yaml` orchestrates `api-gateway`, `ecommerce-core-api`, `notification-service`, and `payment-service`, clone these four repositories into the same parent directory:
 
 1. **Clone all microservice repositories:**
    ```bash
@@ -90,6 +90,7 @@ Because `compose.yaml` currently orchestrates `api-gateway`, `ecommerce-core-api
    git clone https://github.com/yusufkayiss/api-gateway.git
    git clone https://github.com/yusufkayiss/ecommerce-core-api.git
    git clone https://github.com/yusufkayiss/notification-service.git
+   git clone https://github.com/yusufkayiss/payment-service.git
    ```
 
 2. **Start the entire stack via Docker Compose:**

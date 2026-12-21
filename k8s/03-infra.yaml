@@ -1,4 +1,13 @@
-﻿apiVersion: apps/v1
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-init-scripts
+  namespace: ecommerce
+data:
+  init-databases.sql: |
+    CREATE DATABASE payment_db;
+---
+apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: postgres
@@ -36,6 +45,13 @@ spec:
               command: ["pg_isready", "-U", "postgres", "-d", "ecommerce_db"]
             initialDelaySeconds: 5
             periodSeconds: 5
+          volumeMounts:
+            - name: postgres-init-scripts
+              mountPath: /docker-entrypoint-initdb.d
+      volumes:
+        - name: postgres-init-scripts
+          configMap:
+            name: postgres-init-scripts
 ---
 apiVersion: v1
 kind: Service
