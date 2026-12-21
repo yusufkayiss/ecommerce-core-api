@@ -16,7 +16,7 @@ data:
   ELASTICSEARCH_URIS: "http://elasticsearch:9200"
   ZIPKIN_ENDPOINT: "http://zipkin:9411/api/v2/spans"
   TRACING_PROBABILITY: "0.5"
-  JWT_EXPIRATION: "86400000"
+  JWT_EXPIRATION: "900000"
   CORE_API_URI: "http://ecommerce-api:8080"
   NOTIFICATION_SERVICE_URI: "http://notification-service:8082"
   IYZICO_BASE_URL: "https://sandbox-api.iyzipay.com"
