@@ -152,7 +152,7 @@ application:
   security:
     jwt:
       secret-key: ${JWT_SECRET_KEY}
-      expiration: ${JWT_EXPIRATION:86400000}
+      expiration: ${JWT_EXPIRATION:900000}
   payments:
     stripe:
       api-key: ${STRIPE_API_KEY:}
