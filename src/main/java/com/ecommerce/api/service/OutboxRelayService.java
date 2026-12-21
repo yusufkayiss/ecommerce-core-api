@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.Collections;
@@ -53,8 +54,9 @@ public class OutboxRelayService {
     }
 
     @Scheduled(fixedDelayString = "${outbox.relay.fixed-delay-ms:2000}")
+    @Transactional
     public void processPendingEvents() {
-        List<OutboxEvent> pendingEvents = outboxEventRepository.findTop50ByStatusOrderByCreatedAtAsc(OutboxStatus.PENDING);
+        List<OutboxEvent> pendingEvents = outboxEventRepository.findTop50ForUpdateSkipLocked(OutboxStatus.PENDING.name());
         if (pendingEvents.isEmpty()) {
             return;
         }

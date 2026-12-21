@@ -9,6 +9,7 @@ import com.ecommerce.api.repository.OutboxEventRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.annotation.Transactional;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -60,7 +61,7 @@ class OutboxRelayServiceTest {
                 .createdAt(LocalDateTime.now())
                 .build();
 
-        when(outboxEventRepository.findTop50ByStatusOrderByCreatedAtAsc(OutboxStatus.PENDING))
+        when(outboxEventRepository.findTop50ForUpdateSkipLocked(OutboxStatus.PENDING.name()))
                 .thenReturn(List.of(outboxEvent));
 
         outboxRelayService.processPendingEvents();
@@ -95,7 +96,7 @@ class OutboxRelayServiceTest {
                 .createdAt(LocalDateTime.now())
                 .build();
 
-        when(outboxEventRepository.findTop50ByStatusOrderByCreatedAtAsc(OutboxStatus.PENDING))
+        when(outboxEventRepository.findTop50ForUpdateSkipLocked(OutboxStatus.PENDING.name()))
                 .thenReturn(List.of(outboxEvent));
         doThrow(new RuntimeException("RabbitMQ connection refused"))
                 .when(orderEventProducer).publish(any(), any(), any(), anyMap());
@@ -127,7 +128,7 @@ class OutboxRelayServiceTest {
                 .createdAt(LocalDateTime.now())
                 .build();
 
-        when(outboxEventRepository.findTop50ByStatusOrderByCreatedAtAsc(OutboxStatus.PENDING))
+        when(outboxEventRepository.findTop50ForUpdateSkipLocked(OutboxStatus.PENDING.name()))
                 .thenReturn(List.of(outboxEvent));
         doThrow(new RuntimeException("Broker down"))
                 .when(orderEventProducer).publish(any(), any(), any(), anyMap());
@@ -137,5 +138,14 @@ class OutboxRelayServiceTest {
         assertEquals(OutboxStatus.FAILED, outboxEvent.getStatus());
         assertEquals(5, outboxEvent.getRetryCount());
         verify(outboxEventRepository).save(outboxEvent);
+    }
+
+    @Test
+    void processPendingEventsShouldBeTransactional() throws Exception {
+        var method = OutboxRelayService.class.getMethod("processPendingEvents");
+        assertNotNull(
+                method.getAnnotation(Transactional.class),
+                "FOR UPDATE SKIP LOCKED icin processPendingEvents @Transactional olmali"
+        );
     }
 }

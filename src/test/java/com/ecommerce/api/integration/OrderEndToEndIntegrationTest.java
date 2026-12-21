@@ -27,6 +27,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.mockito.ArgumentCaptor;
 import org.springframework.amqp.core.MessagePostProcessor;
+import org.springframework.amqp.rabbit.connection.CorrelationData;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -159,7 +160,8 @@ class OrderEndToEndIntegrationTest extends AbstractIntegrationTest {
                 eq(RabbitMQConfig.EXCHANGE_ORDER),
                 eq(RabbitMQConfig.ROUTING_KEY_ORDER_CREATED),
                 messageCaptor.capture(),
-                any(MessagePostProcessor.class)
+                any(MessagePostProcessor.class),
+                any(CorrelationData.class)
         );
         assertThat(messageCaptor.getValue().toString()).contains(String.valueOf(createdOrderId), "3000.00");
 
