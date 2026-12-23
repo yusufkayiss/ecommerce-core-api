@@ -4,7 +4,8 @@ import com.ecommerce.api.config.RabbitMQConfig;
 import com.ecommerce.api.dto.event.PaymentCompletedEvent;
 import com.ecommerce.api.dto.event.PaymentFailedEvent;
 import com.ecommerce.api.dto.webhook.WebhookProcessingResult;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -45,7 +46,7 @@ class PaymentWebhookProcessorServiceTest {
 
     @BeforeEach
     void setUp() {
-        StripeWebhookStrategy stripeStrategy = new StripeWebhookStrategy(new ObjectMapper());
+        StripeWebhookStrategy stripeStrategy = new StripeWebhookStrategy(JsonMapper.builder().build());
         ReflectionTestUtils.setField(stripeStrategy, "webhookSecret", STRIPE_SECRET);
         ReflectionTestUtils.setField(stripeStrategy, "toleranceSeconds", 300L);
 

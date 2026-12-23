@@ -3,7 +3,8 @@ package com.ecommerce.api.service;
 import com.ecommerce.api.dto.response.OrderResponse;
 import com.ecommerce.api.entity.OrderStatus;
 import com.ecommerce.api.exception.IdempotencyConflictException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -36,7 +37,7 @@ class IdempotencyServiceTest {
 
     @BeforeEach
     void setUp() {
-        objectMapper = new ObjectMapper().findAndRegisterModules();
+        objectMapper = JsonMapper.builder().findAndAddModules().build();
         lenient().when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
         idempotencyService = new IdempotencyService(stringRedisTemplate, objectMapper);
     }

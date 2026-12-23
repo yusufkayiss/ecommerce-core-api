@@ -14,8 +14,8 @@ import com.ecommerce.api.repository.OutboxEventRepository;
 import com.ecommerce.api.repository.ProductRepository;
 import com.ecommerce.api.service.IdempotencyService;
 import com.ecommerce.api.service.OrderService;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import io.micrometer.tracing.Tracer;
 import io.micrometer.tracing.propagation.Propagator;
 import lombok.RequiredArgsConstructor;
@@ -181,7 +181,7 @@ public class OrderServiceImpl implements OrderService {
     private String serializeEvent(Object event) {
         try {
             return objectMapper.writeValueAsString(event);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Outbox event JSON formatına dönüştürülemedi", e);
         }
     }

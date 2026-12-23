@@ -174,7 +174,7 @@ spec:
     spec:
       containers:
         - name: elasticsearch
-          image: docker.elastic.co/elasticsearch/elasticsearch:8.11.3
+          image: docker.elastic.co/elasticsearch/elasticsearch:9.5.7
           ports:
             - containerPort: 9200
           env:

@@ -2,7 +2,6 @@ package com.ecommerce.api.service.impl;
 
 import co.elastic.clients.elasticsearch._types.query_dsl.BoolQuery;
 import co.elastic.clients.elasticsearch._types.query_dsl.Query;
-import co.elastic.clients.json.JsonData;
 import com.ecommerce.api.dto.response.ProductResponse;
 import com.ecommerce.api.entity.Product;
 import com.ecommerce.api.repository.ProductRepository;
@@ -109,23 +108,23 @@ public class ProductSearchServiceImpl implements ProductSearchService {
         }
 
         if (minPrice != null || maxPrice != null) {
-            boolQuery.filter(f -> f.range(r -> {
-                r.field("price");
+            boolQuery.filter(f -> f.range(r -> r.number(nr -> {
+                nr.field("price");
                 if (minPrice != null) {
-                    r.gte(JsonData.of(minPrice.doubleValue()));
+                    nr.gte(minPrice.doubleValue());
                 }
                 if (maxPrice != null) {
-                    r.lte(JsonData.of(maxPrice.doubleValue()));
+                    nr.lte(maxPrice.doubleValue());
                 }
-                return r;
-            }));
+                return nr;
+            })));
         }
 
         if (Boolean.TRUE.equals(inStockOnly)) {
-            boolQuery.filter(f -> f.range(r -> r
+            boolQuery.filter(f -> f.range(r -> r.longNumber(lr -> lr
                     .field("stockQuantity")
-                    .gt(JsonData.of(0))
-            ));
+                    .gt(0L)
+            )));
         }
 
         Query query = Query.of(q -> q.bool(boolQuery.build()));

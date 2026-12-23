@@ -1,5 +1,7 @@
 package com.ecommerce.api.service.impl;
 
+import java.util.ArrayList;
+import java.util.stream.Collectors;
 import com.ecommerce.api.dto.request.CreateProductRequest;
 import com.ecommerce.api.dto.response.ProductResponse;
 import com.ecommerce.api.entity.Category;
@@ -67,7 +69,7 @@ public class ProductServiceImpl implements ProductService {
         return productRepository.findAll()
                 .stream()
                 .map(this::mapToResponse)
-                .toList();
+                .collect(Collectors.toCollection(ArrayList::new));
     }
 
     @Override
@@ -77,7 +79,7 @@ public class ProductServiceImpl implements ProductService {
         return productRepository.findByCategoryId(categoryId)
                 .stream()
                 .map(this::mapToResponse)
-                .toList();
+                .collect(Collectors.toCollection(ArrayList::new));
     }
 
     @Override

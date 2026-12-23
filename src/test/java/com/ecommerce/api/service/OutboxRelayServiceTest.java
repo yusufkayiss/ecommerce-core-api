@@ -6,7 +6,8 @@ import com.ecommerce.api.entity.OutboxEvent;
 import com.ecommerce.api.entity.OutboxStatus;
 import com.ecommerce.api.producer.OrderEventProducer;
 import com.ecommerce.api.repository.OutboxEventRepository;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,7 +39,7 @@ class OutboxRelayServiceTest {
 
     @BeforeEach
     void setUp() {
-        objectMapper = new ObjectMapper().findAndRegisterModules();
+        objectMapper = JsonMapper.builder().findAndAddModules().build();
         outboxRelayService = new OutboxRelayService(outboxEventRepository, orderEventProducer, objectMapper);
     }
 
