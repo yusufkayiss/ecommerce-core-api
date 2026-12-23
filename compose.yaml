@@ -71,7 +71,7 @@ services:
       - RABBITMQ_PORT=${RABBITMQ_PORT}
       - RABBITMQ_USERNAME=${RABBITMQ_USERNAME}
       - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD is required}
-      - MANAGEMENT_ZIPKIN_TRACING_ENDPOINT=${ZIPKIN_ENDPOINT}
+      - MANAGEMENT_TRACING_EXPORT_ZIPKIN_ENDPOINT=${ZIPKIN_ENDPOINT}
       - MANAGEMENT_TRACING_SAMPLING_PROBABILITY=${TRACING_PROBABILITY:-1.0}
     depends_on:
       postgres:
@@ -152,7 +152,7 @@ services:
       - ecommerce-network
 
   elasticsearch:
-    image: docker.elastic.co/elasticsearch/elasticsearch:8.11.3
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.5.7
     container_name: ecommerce-elasticsearch
     environment:
       - discovery.type=single-node

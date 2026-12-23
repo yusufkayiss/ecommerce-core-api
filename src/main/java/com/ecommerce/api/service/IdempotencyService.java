@@ -2,8 +2,8 @@ package com.ecommerce.api.service;
 
 import com.ecommerce.api.exception.BadRequestException;
 import com.ecommerce.api.exception.IdempotencyConflictException;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -60,7 +60,7 @@ public class IdempotencyService {
     private String serialize(Object value) {
         try {
             return objectMapper.writeValueAsString(value);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Idempotency yanıtı JSON formatına dönüştürülemedi", e);
         }
     }
@@ -68,7 +68,7 @@ public class IdempotencyService {
     private <T> T deserialize(String json, Class<T> responseType) {
         try {
             return objectMapper.readValue(json, responseType);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Önbellekteki idempotency yanıtı okunamadı", e);
         }
     }

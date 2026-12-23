@@ -19,8 +19,8 @@ import com.ecommerce.api.repository.OrderRepository;
 import com.ecommerce.api.repository.OutboxEventRepository;
 import com.ecommerce.api.repository.ProductRepository;
 import com.ecommerce.api.service.OutboxRelayService;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Test;
@@ -30,9 +30,9 @@ import org.springframework.amqp.core.MessagePostProcessor;
 import org.springframework.amqp.rabbit.connection.CorrelationData;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.SpyBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -82,7 +82,7 @@ class OrderEndToEndIntegrationTest extends AbstractIntegrationTest {
     @Autowired
     private OutboxRelayService outboxRelayService;
 
-    @SpyBean
+    @MockitoSpyBean
     private RabbitTemplate rabbitTemplate;
 
     @Test

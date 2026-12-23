@@ -5,7 +5,7 @@ import com.ecommerce.api.entity.OutboxEvent;
 import com.ecommerce.api.entity.OutboxStatus;
 import com.ecommerce.api.producer.OrderEventProducer;
 import com.ecommerce.api.repository.OutboxEventRepository;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import io.micrometer.tracing.Span;
 import io.micrometer.tracing.Tracer;
 import io.micrometer.tracing.propagation.Propagator;

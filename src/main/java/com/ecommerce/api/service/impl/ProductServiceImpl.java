@@ -1,21 +1,69 @@
 package com.ecommerce.api.service.impl;
 
+import java.util.stream.Collectors;
+import java.util.ArrayList;
+import java.util.stream.Collectors;
 import com.ecommerce.api.dto.request.CreateProductRequest;
+import java.util.stream.Collectors;
+import java.util.ArrayList;
+import java.util.stream.Collectors;
 import com.ecommerce.api.dto.response.ProductResponse;
+import java.util.stream.Collectors;
+import java.util.ArrayList;
+import java.util.stream.Collectors;
 import com.ecommerce.api.entity.Category;
+import java.util.stream.Collectors;
+import java.util.ArrayList;
+import java.util.stream.Collectors;
 import com.ecommerce.api.entity.Product;
+import java.util.stream.Collectors;
+import java.util.ArrayList;
+import java.util.stream.Collectors;
 import com.ecommerce.api.exception.ResourceNotFoundException;
+import java.util.stream.Collectors;
+import java.util.ArrayList;
+import java.util.stream.Collectors;
 import com.ecommerce.api.exception.DuplicateResourceException;
+import java.util.stream.Collectors;
+import java.util.ArrayList;
+import java.util.stream.Collectors;
 import com.ecommerce.api.repository.CategoryRepository;
+import java.util.stream.Collectors;
+import java.util.ArrayList;
+import java.util.stream.Collectors;
 import com.ecommerce.api.repository.ProductRepository;
+import java.util.stream.Collectors;
+import java.util.ArrayList;
+import java.util.stream.Collectors;
 import com.ecommerce.api.service.ProductSearchService;
+import java.util.stream.Collectors;
+import java.util.ArrayList;
+import java.util.stream.Collectors;
 import com.ecommerce.api.service.ProductService;
+import java.util.stream.Collectors;
+import java.util.ArrayList;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import java.util.stream.Collectors;
+import java.util.ArrayList;
+import java.util.stream.Collectors;
 import org.springframework.cache.annotation.CacheEvict;
+import java.util.stream.Collectors;
+import java.util.ArrayList;
+import java.util.stream.Collectors;
 import org.springframework.cache.annotation.Cacheable;
+import java.util.stream.Collectors;
+import java.util.ArrayList;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
+import java.util.stream.Collectors;
+import java.util.ArrayList;
+import java.util.stream.Collectors;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.stream.Collectors;
+import java.util.ArrayList;
+import java.util.stream.Collectors;
 import java.util.List;
 
 @Service
@@ -67,7 +115,7 @@ public class ProductServiceImpl implements ProductService {
         return productRepository.findAll()
                 .stream()
                 .map(this::mapToResponse)
-                .toList();
+                .collect(Collectors.toCollection(ArrayList::new));
     }
 
     @Override
@@ -77,7 +125,7 @@ public class ProductServiceImpl implements ProductService {
         return productRepository.findByCategoryId(categoryId)
                 .stream()
                 .map(this::mapToResponse)
-                .toList();
+                .collect(Collectors.toCollection(ArrayList::new));
     }
 
     @Override

@@ -3,14 +3,14 @@ package com.ecommerce.api;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.containers.RabbitMQContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+import org.testcontainers.rabbitmq.RabbitMQContainer;
 import org.testcontainers.utility.DockerImageName;
 
 public abstract class AbstractIntegrationTest {
 
-    static final PostgreSQLContainer<?> POSTGRES =
-            new PostgreSQLContainer<>(DockerImageName.parse("postgres:16-alpine"))
+    static final PostgreSQLContainer POSTGRES =
+            new PostgreSQLContainer(DockerImageName.parse("postgres:16-alpine"))
                     .withDatabaseName("ecommerce_test_db")
                     .withUsername("postgres")
                     .withPassword("postgres");
@@ -23,7 +23,7 @@ public abstract class AbstractIntegrationTest {
             new RabbitMQContainer(DockerImageName.parse("rabbitmq:3.13-management-alpine"));
 
     static final GenericContainer<?> ELASTICSEARCH =
-            new GenericContainer<>(DockerImageName.parse("docker.elastic.co/elasticsearch/elasticsearch:8.11.3"))
+            new GenericContainer<>(DockerImageName.parse("docker.elastic.co/elasticsearch/elasticsearch:9.5.7"))
                     .withExposedPorts(9200)
                     .withEnv("discovery.type", "single-node")
                     .withEnv("xpack.security.enabled", "false");
