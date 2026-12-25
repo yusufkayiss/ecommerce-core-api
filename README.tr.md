@@ -114,7 +114,7 @@ Tüm istemci istekleri **API Gateway** (`http://localhost:8080`) üzerinden yön
 Temiz bir volume kurulumundan veya toplu veritabanı aktarımından sonra Elasticsearch ürün indeksini doldurmak için `ADMIN` JWT token ile şu isteği gönderin:
 
 ```bash
-curl -X POST [http://127.0.0.1:8080/api/v1/products/reindex](http://127.0.0.1:8080/api/v1/products/reindex) \
+curl -X POST http://127.0.0.1:8080/api/v1/products/reindex \
   -H "Authorization: Bearer <ADMIN_JWT_TOKEN>"
 ```
 ## Performans, Yük & Stres Testleri (k6 + Kubernetes HPA)

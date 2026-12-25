@@ -116,7 +116,7 @@ Because `compose.yaml` orchestrates `api-gateway`, `ecommerce-core-api`, `notifi
 After a fresh volume setup or bulk database import, populate the Elasticsearch product index using an `ADMIN` JWT token:
 
 ```bash
-curl -X POST [http://127.0.0.1:8080/api/v1/products/reindex](http://127.0.0.1:8080/api/v1/products/reindex) \
+curl -X POST http://127.0.0.1:8080/api/v1/products/reindex \
   -H "Authorization: Bearer <ADMIN_JWT_TOKEN>"
 ```
 ## Performance & Load Testing (k6 + Kubernetes HPA)
