@@ -3,10 +3,10 @@
 **Dil:** [English](README.md) | Türkçe
 
 [![Enterprise CI Pipeline](https://github.com/yusufkayiss/ecommerce-core-api/actions/workflows/ci.yml/badge.svg)](https://github.com/yusufkayiss/ecommerce-core-api/actions/workflows/ci.yml)
-![Java](https://img.shields.io/badge/Java-17-orange?logo=openjdk)
-![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.2-brightgreen?logo=springboot)
+![Java](https://img.shields.io/badge/Java-21-orange?logo=openjdk)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2.1-brightgreen?logo=springboot)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791?logo=postgresql&logoColor=white)
-![Elasticsearch](https://img.shields.io/badge/Elasticsearch-8.x-005571?logo=elasticsearch&logoColor=white)
+![Elasticsearch](https://img.shields.io/badge/Elasticsearch-9.5.7-005571?logo=elasticsearch&logoColor=white)
 ![RabbitMQ](https://img.shields.io/badge/RabbitMQ-Topic%20%26%20DLX-FF6600?logo=rabbitmq)
 ![Kubernetes](https://img.shields.io/badge/Kubernetes-HPA%20Ready-326CE5?logo=kubernetes&logoColor=white)
 
@@ -14,16 +14,16 @@
 
 ## Genel Bakış
 
-Modern e-ticaret sistemleri için tasarlanmış; dağıtık, ölçeklenebilir ve olay güdümlü (event-driven) mikroservis backend platformu. Bu depo, temel iş kurallarını barındıran **Core Domain API** servisini (Kimlik Doğrulama/RBAC, Katalog, Elasticsearch Arama, Sepet, Sipariş ve Saga Stok Orkestrasyonu) ve API Gateway ve Notification Service için **Docker Compose** / **Kubernetes** yapılandırmalarını içerir (`payment-service` henüz `compose.yaml` dosyasına dahil değildir).
+Modern e-ticaret sistemleri için tasarlanmış; dağıtık, ölçeklenebilir ve olay güdümlü (event-driven) mikroservis backend platformu. Bu depo, temel iş kurallarını barındıran **Core Domain API** servisini (Kimlik Doğrulama/RBAC, Katalog, Elasticsearch Arama, Sepet, Sipariş ve Saga Stok Orkestrasyonu) ve API Gateway, Notification Service ve Payment Service için **Docker Compose** / **Kubernetes** yapılandırmalarını içerir.
 
 ## Mikroservis Ekosistemi
 
 | Servis | GitHub Deposu | Port | Teknoloji Yığını & Sorumluluk |
 | :--- | :--- | :---: | :--- |
-| **API Gateway** | [`api-gateway`](https://github.com/yusufkayiss/api-gateway) | `8080` | `Java 21`, `Spring Cloud Gateway`, `Redis`, `Resilience4j`<br>Tek giriş noktası, JWT doğrulama, `X-User-Id` başlık enjeksiyonu, Rate Limiting ve Circuit Breaker. |
-| **Core Domain API** | [`ecommerce-core-api`](https://github.com/yusufkayiss/ecommerce-core-api) | `8081` | `Java 17`, `Spring Boot 3.2`, `PostgreSQL`, `Redis`, `Elasticsearch`, `RabbitMQ`<br>Auth/RBAC, Katalog, Arama, Sepet, Transactional Outbox ve Saga Stok Orkestratörü. |
-| **Notification Service** | [`notification-service`](https://github.com/yusufkayiss/notification-service) | `8082` | `Java 21`, `Spring Boot 4.1`, `RabbitMQ`, `Brave/Zipkin`<br>Sipariş olaylarını dinleyip bildirim loglama ve simüle e-posta akışı. |
-| **Payment Service** | [`payment-service`](https://github.com/yusufkayiss/payment-service) | `8083` | `Java 21`, `Spring Boot 3.2`, `PostgreSQL`, `Flyway`, `RabbitMQ`<br>Idempotent ödeme işleme, Transactional Outbox ve Saga telafi (compensation) olayları. |
+| **API Gateway** | [`api-gateway`](https://github.com/yusufkayiss/api-gateway) | `8080` | `Java 21`, `Spring Boot 4.2.1`, `Spring Cloud Gateway 2026.0.1`, `Redis`, `Resilience4j`<br>Tek giriş noktası, JWT doğrulama, `X-User-Id` başlık enjeksiyonu, Rate Limiting ve Circuit Breaker. |
+| **Core Domain API** | [`ecommerce-core-api`](https://github.com/yusufkayiss/ecommerce-core-api) | `8081` | `Java 21`, `Spring Boot 4.2.1`, `PostgreSQL`, `Redis`, `Elasticsearch`, `RabbitMQ`<br>Auth/RBAC, Katalog, Arama, Sepet, Transactional Outbox ve Saga Stok Orkestratörü. |
+| **Notification Service** | [`notification-service`](https://github.com/yusufkayiss/notification-service) | `8082` | `Java 21`, `Spring Boot 4.2.1`, `RabbitMQ`, `Brave/Zipkin`<br>Sipariş olaylarını dinleyip bildirim loglama ve simüle e-posta akışı. |
+| **Payment Service** | [`payment-service`](https://github.com/yusufkayiss/payment-service) | `8083` | `Java 21`, `Spring Boot 4.2.1`, `PostgreSQL`, `Flyway`, `RabbitMQ`<br>Idempotent ödeme işleme, Transactional Outbox ve Saga telafi (compensation) olayları. |
 
 ## Sistem Mimarisi
 
@@ -80,7 +80,7 @@ Tüm istemci istekleri **API Gateway** (`http://localhost:8080`) üzerinden yön
 
 ## Kurulum Adımları (Docker Compose)
 
-`compose.yaml` dosyası şu an `api-gateway`, `ecommerce-core-api` ve `notification-service` servislerini birlikte orkestre ettiği için bu üç repoyu aynı ana klasör altına klonlayın (`payment-service` henüz `compose.yaml` dosyasına dahil değildir):
+`compose.yaml` dosyası `api-gateway`, `ecommerce-core-api`, `notification-service` ve `payment-service` servislerini birlikte orkestre ettiği için bu dört repoyu aynı ana klasör altına klonlayın:
 
 1. **Tüm mikroservis depolarını klonlayın:**
    ```bash
@@ -88,6 +88,7 @@ Tüm istemci istekleri **API Gateway** (`http://localhost:8080`) üzerinden yön
    git clone https://github.com/yusufkayiss/api-gateway.git
    git clone https://github.com/yusufkayiss/ecommerce-core-api.git
    git clone https://github.com/yusufkayiss/notification-service.git
+   git clone https://github.com/yusufkayiss/payment-service.git
    ```
 
 2. **Tüm sistemi Docker Compose ile ayağa kaldırın:**
