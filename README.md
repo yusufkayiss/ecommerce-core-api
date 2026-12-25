@@ -54,6 +54,12 @@ graph TD
 - **End-to-End Observability & Automated Testing:** Supports distributed tracing context propagation, Prometheus Actuator metrics, and integration verification via **Testcontainers** in CI.
 - **Global Exception Handling:** Centralized `@RestControllerAdvice` mapping domain and validation errors into standardized JSON responses.
 
+### Distributed Tracing (Zipkin)
+
+End-to-end trace of `POST /api/v1/orders` (`201 Created`) spanning `api-gateway`, Redis, `ecommerce-core-api`, transactional outbox relays, RabbitMQ fan-out, `payment-service`, and `notification-service` under a single W3C trace ID (`6b2e22f53efe6846b093ff42bd42ec37`, 17 spans, 1.332s total asynchronous duration).
+
+![Zipkin Distributed Trace for Order Flow](docs/images/zipkin-order-trace.png)
+
 ## API Documentation & Endpoints
 
 All client requests are routed through the **API Gateway** at `http://localhost:8080`. Direct Core API documentation and infrastructure consoles:

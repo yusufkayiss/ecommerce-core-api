@@ -54,6 +54,12 @@ graph TD
 - **Uçtan Uca Gözlemlenebilirlik & Otomatik Test:** Dağıtık izleme (distributed tracing) bağlam aktarımı, Prometheus Actuator metrikleri ve CI hattında **Testcontainers** entegrasyon testlerini destekler.
 - **Merkezi Hata Yönetimi:** `@RestControllerAdvice` ile tüm istisnaları standartlaştırılmış JSON hata yanıtlarına dönüştürür.
 
+### Dağıtık İzleme (Zipkin)
+
+Tek bir W3C trace ID (`6b2e22f53efe6846b093ff42bd42ec37`, 17 span, toplam 1.332s asenkron süre) altında `POST /api/v1/orders` (`201 Created`) isteğinin `api-gateway`, Redis, `ecommerce-core-api`, transactional outbox relay'leri, RabbitMQ fan-out, `payment-service` ve `notification-service` boyunca uçtan uca izi.
+
+![Sipariş Akışı Zipkin Dağıtık İzi](docs/images/zipkin-order-trace.png)
+
 ## API Dokümantasyonu & Endpoint'ler
 
 Tüm istemci istekleri **API Gateway** (`http://localhost:8080`) üzerinden yönlendirilir. Doğrudan Core API dokümantasyonu ve yönetim panelleri:
