@@ -77,6 +77,7 @@ All client requests are routed through the **API Gateway** at `http://localhost:
 | **Catalog** | `GET /api/v1/products` | List and search products | Public |
 | **Catalog** | `GET /api/v1/products/{id}` | Get product details and stock | Public |
 | **Catalog** | `POST /api/v1/products` | Create a new product | `ADMIN` |
+| **Catalog** | `POST /api/v1/products/reindex` | Reindex all products into Elasticsearch | `ADMIN` |
 | **Cart** | `GET /api/v1/cart` | Fetch authenticated user's active cart | `USER` |
 | **Cart** | `POST /api/v1/cart/items` | Add item to cart | `USER` |
 | **Cart** | `DELETE /api/v1/cart/items/{itemId}` | Remove item from cart | `USER` |
@@ -110,6 +111,14 @@ Because `compose.yaml` orchestrates `api-gateway`, `ecommerce-core-api`, `notifi
    docker compose ps
    ```
 
+### Reindexing Elasticsearch Products
+
+After a fresh volume setup or bulk database import, populate the Elasticsearch product index using an `ADMIN` JWT token:
+
+```bash
+curl -X POST [http://127.0.0.1:8080/api/v1/products/reindex](http://127.0.0.1:8080/api/v1/products/reindex) \
+  -H "Authorization: Bearer <ADMIN_JWT_TOKEN>"
+```
 ## Performance & Load Testing (k6 + Kubernetes HPA)
 
 Validated end-to-end throughput, latency SLAs, rate-limiting, and autoscaling under concurrent load on Kubernetes (`100` indexed products, HPA `1→4`):
@@ -118,3 +127,12 @@ Validated end-to-end throughput, latency SLAs, rate-limiting, and autoscaling un
 - **In-Cluster Stress Test (150 VUs — 2m):** `38,863` requests (**`323.68 req/s`**), **`0.00%` error rate**, `p(95) = 713.27 ms` across `4/4` HPA replicas (`400% / 50%` CPU).
 - **API Gateway Rate-Limiting:** Burst test verified Redis-backed protection (`45× 200 OK`, `13× 429 Too Many Requests`, `0× 5xx`).
 - **Full Benchmark & Bottleneck Root-Cause Report:** See [`load-tests/BENCHMARK_REPORT.md`](load-tests/BENCHMARK_REPORT.md).
+
+## Known Limitations
+
+- **Simulated Payment Flow (No Live PSP):** No live payment processor charge flow is integrated. The built-in simulator in `ecommerce-core-api` is disabled in Docker Compose (`PAYMENTS_SIMULATOR_ENABLED=false`) in favor of `payment-service`, and webhook endpoints are configured for HMAC-SHA256 sandbox verification (Stripe/iyzico).
+- **Webhook Publishing Without Outbox:** `PaymentWebhookProcessorService` uses a Redis idempotency lock (`webhook:processed:<provider>:<eventId>`, 2m `PROCESSING` TTL followed by a 24h `PROCESSED` TTL) and publishes directly to RabbitMQ instead of using the `outbox_events` table (`FOR UPDATE SKIP LOCKED`). A failure between the broker publish and the Redis `PROCESSED` write leaves a narrow duplicate-processing window.
+- **Symmetric JWT Signing Key:** `ecommerce-core-api` (`JwtService`) and `api-gateway` (`JwtUtil`) share a symmetric HMAC secret (`JWT_SECRET_KEY`) rather than asymmetric keys (`RS256` / JWKS).
+- **Core API `/actuator/prometheus` Relies on Isolation:** Unlike `api-gateway` (which isolates Prometheus on management port `8084` via `ActuatorSecurityWebFilter`), `ecommerce-core-api` lists `/actuator/prometheus` as `permitAll()` in `SecurityConfig` and relies on network isolation and `127.0.0.1:8081:8080` host binding in `compose.yaml`.
+- **Local Development Defaults in Compose:** All published host ports in `compose.yaml` bind to `127.0.0.1`, Redis runs without authentication, and Elasticsearch runs as a single node with `xpack.security.enabled=false` (so `/actuator/health` reports `yellow` due to 1 unassigned replica shard). These settings are strictly for local development, not direct public exposure.
+- **Single-Instance Compose Setup:** The Docker Compose stack runs a single replica per service. Horizontal autoscaling (`1→4` HPA) is tested separately on Kubernetes (see [`load-tests/BENCHMARK_REPORT.md`](load-tests/BENCHMARK_REPORT.md)).

@@ -77,6 +77,7 @@ Tüm istemci istekleri **API Gateway** (`http://localhost:8080`) üzerinden yön
 | **Katalog** | `GET /api/v1/products` | Ürünleri listeleme ve arama | Public |
 | **Katalog** | `GET /api/v1/products/{id}` | Ürün detayı ve güncel stok bilgisi | Public |
 | **Katalog** | `POST /api/v1/products` | Yeni ürün oluşturma | `ADMIN` |
+| **Katalog** | `POST /api/v1/products/reindex` | Tüm ürünleri Elasticsearch'e yeniden indeksleme | `ADMIN` |
 | **Sepet** | `GET /api/v1/cart` | Aktif kullanıcı sepetini getirme | `USER` |
 | **Sepet** | `POST /api/v1/cart/items` | Sepete ürün ekleme | `USER` |
 | **Sepet** | `DELETE /api/v1/cart/items/{itemId}` | Sepetten ürün çıkarma | `USER` |
@@ -108,6 +109,14 @@ Tüm istemci istekleri **API Gateway** (`http://localhost:8080`) üzerinden yön
    docker compose ps
    ```
 
+### Elasticsearch Ürün İndeksini Yeniden Oluşturma (Reindex)
+
+Temiz bir volume kurulumundan veya toplu veritabanı aktarımından sonra Elasticsearch ürün indeksini doldurmak için `ADMIN` JWT token ile şu isteği gönderin:
+
+```bash
+curl -X POST [http://127.0.0.1:8080/api/v1/products/reindex](http://127.0.0.1:8080/api/v1/products/reindex) \
+  -H "Authorization: Bearer <ADMIN_JWT_TOKEN>"
+```
 ## Performans, Yük & Stres Testleri (k6 + Kubernetes HPA)
 
 Kubernetes ortamında (`100` indekslenmiş ürün, HPA `1→4`) eşzamanlı trafik altında throughput, gecikme (latency), rate-limiting ve darboğaz analizleri tamamlanmıştır:
@@ -116,3 +125,12 @@ Kubernetes ortamında (`100` indekslenmiş ürün, HPA `1→4`) eşzamanlı traf
 - **Cluster İçi Stres Testi (150 VU — 2 dk):** `38.863` istek (**`323.68 req/s`**), **`%0.00` hata oranı**, `p(95) = 713.27 ms` (`4/4` HPA replikası, `%400 / %50` CPU).
 - **API Gateway Rate-Limiting:** Ani burst trafiğinde Redis tabanlı koruma doğrulandı (`45× 200 OK`, `13× 429 Too Many Requests`, `0× 5xx`).
 - **Detaylı Benchmark ve Darboğaz Kök Neden Raporu:** [`load-tests/BENCHMARK_REPORT.md`](load-tests/BENCHMARK_REPORT.md).
+
+## Bilinen Sınırlamalar
+
+- **Simüle Ödeme Akışı (Canlı PSP Yok):** Gerçek bir ödeme kuruluşu üzerinden tahsilat akışı entegre değildir. `ecommerce-core-api` içindeki dahili simülatör Docker Compose ortamında kapatılmıştır (`PAYMENTS_SIMULATOR_ENABLED=false`) ve ödemeler `payment-service` tarafından işlenir; webhook uçları ise HMAC-SHA256 sandbox doğrulaması (Stripe/iyzico) için yapılandırılmıştır.
+- **Webhook Akışında Outbox Kullanılmaması:** `PaymentWebhookProcessorService`, `outbox_events` (`FOR UPDATE SKIP LOCKED`) tablosu yerine Redis idempotency kilidi (`webhook:processed:<provider>:<eventId>`, 2 dk `PROCESSING` TTL ardından 24 sa `PROCESSED` TTL) kullanarak doğrudan RabbitMQ'ya yayın yapar. Yayın sonrası Redis `PROCESSED` yazımından önce oluşabilecek bir hata dar bir tekrar işleme penceresi bırakır.
+- **Simetrik JWT Anahtarı:** `ecommerce-core-api` (`JwtService`) ve `api-gateway` (`JwtUtil`), asimetrik anahtar çifti (`RS256` / JWKS) yerine ortak bir simetrik HMAC gizli anahtarını (`JWT_SECRET_KEY`) paylaşır.
+- **Core API `/actuator/prometheus` İzolasyonu:** `api-gateway` Prometheus'u ayrı `8084` yönetim portunda ve `ActuatorSecurityWebFilter` ile izole ederken, `ecommerce-core-api` tarafında `/actuator/prometheus` `SecurityConfig` içinde `permitAll()` olarak tanımlıdır ve güvenliği iç ağ izolasyonu ile `compose.yaml` içindeki `127.0.0.1:8081:8080` bağlamasına dayanır.
+- **Compose Yerel Geliştirme Varsayılanları:** `compose.yaml` içindeki tüm dışa açık host portları `127.0.0.1` adresine bağlanmıştır. Redis şifresiz çalışır ve Elasticsearch tek node üzerinde `xpack.security.enabled=false` ile ayağa kalkar (atanmamış 1 replica shard nedeniyle `/actuator/health` çıktısı `yellow` döner). Bu ayarlar yalnızca yerel geliştirme içindir; doğrudan dış ağa açılmamalıdır.
+- **Tek Replikalı Yerel Kurulum:** Docker Compose kurulumu servis başına tek replika çalıştırır. Yatay ölçekleme (`1→4` HPA) ayrı olarak Kubernetes üzerinde test edilmiştir (bkz. [`load-tests/BENCHMARK_REPORT.md`](load-tests/BENCHMARK_REPORT.md)).
