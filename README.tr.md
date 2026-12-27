@@ -135,10 +135,8 @@ bash scripts/smoke-test.sh
 
 > **Notlar:** `api-gateway`, `/actuator/health` endpoint'ini `localhost`'a açılmayan iç `8084` portunda sunar; iki script de bu kontrolü `docker exec` üzerinden otomatik yapar. Windows'ta `C:\WINDOWS\system32\bash.exe` WSL başlattığı için komutları **Git Bash** ile çalıştırın (ör. `& "C:\Program Files\Git\bin\bash.exe" scripts/seed-demo.sh`). Adım adım elle denemek için [`requests/demo-flow.http`](requests/demo-flow.http) dosyasını VS Code REST Client veya IntelliJ HTTP Client ile açabilirsiniz.
 
-<!-- Ekran görüntülerini kaydettikten sonra yorumu kaldırın:
-![Uçtan uca demo](docs/images/demo.gif)
+![Uçtan uca demo](docs/images/demo.png)
 ![Swagger UI](docs/images/swagger-ui.png)
--->
 
 ## Performans, Yük & Stres Testleri (k6 + Kubernetes HPA)
 
