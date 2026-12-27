@@ -117,6 +117,29 @@ Temiz bir volume kurulumundan veya toplu veritabanı aktarımından sonra Elasti
 curl -X POST http://127.0.0.1:8080/api/v1/products/reindex \
   -H "Authorization: Bearer <ADMIN_JWT_TOKEN>"
 ```
+## Hızlı Demo
+
+Tüm mikroservis akışını (`api-gateway` -> `ecommerce-api` -> Outbox -> RabbitMQ -> `payment-service` -> `COMPLETED`) iki dakikadan kısa sürede doğrulayın:
+
+```bash
+# 1. Tüm servisleri derleyin ve ayağa kaldırın
+docker compose up --build -d
+
+# 2. Demo kategori/ürünleri ekleyin ve Elasticsearch'ü yeniden indeksleyin
+#    (gitignore'daki scripts/.demo-admin.env dosyasını oluşturur)
+bash scripts/seed-demo.sh
+
+# 3. Uçtan uca duman testini çalıştırın
+bash scripts/smoke-test.sh
+```
+
+> **Notlar:** `api-gateway`, `/actuator/health` endpoint'ini `localhost`'a açılmayan iç `8084` portunda sunar; iki script de bu kontrolü `docker exec` üzerinden otomatik yapar. Windows'ta `C:\WINDOWS\system32\bash.exe` WSL başlattığı için komutları **Git Bash** ile çalıştırın (ör. `& "C:\Program Files\Git\bin\bash.exe" scripts/seed-demo.sh`). Adım adım elle denemek için [`requests/demo-flow.http`](requests/demo-flow.http) dosyasını VS Code REST Client veya IntelliJ HTTP Client ile açabilirsiniz.
+
+<!-- Ekran görüntülerini kaydettikten sonra yorumu kaldırın:
+![Uçtan uca demo](docs/images/demo.gif)
+![Swagger UI](docs/images/swagger-ui.png)
+-->
+
 ## Performans, Yük & Stres Testleri (k6 + Kubernetes HPA)
 
 Kubernetes ortamında (`100` indekslenmiş ürün, HPA `1→4`) eşzamanlı trafik altında throughput, gecikme (latency), rate-limiting ve darboğaz analizleri tamamlanmıştır:

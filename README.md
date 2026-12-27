@@ -119,6 +119,29 @@ After a fresh volume setup or bulk database import, populate the Elasticsearch p
 curl -X POST http://127.0.0.1:8080/api/v1/products/reindex \
   -H "Authorization: Bearer <ADMIN_JWT_TOKEN>"
 ```
+## Quick Demo
+
+Verify the full microservices flow (`api-gateway` -> `ecommerce-api` -> Outbox -> RabbitMQ -> `payment-service` -> `COMPLETED`) in under two minutes:
+
+```bash
+# 1. Build and start the full stack
+docker compose up --build -d
+
+# 2. Seed demo categories, products, and reindex Elasticsearch
+#    (creates a gitignored scripts/.demo-admin.env file)
+bash scripts/seed-demo.sh
+
+# 3. Run the end-to-end smoke test
+bash scripts/smoke-test.sh
+```
+
+> **Notes:** `api-gateway` serves `/actuator/health` on internal port `8084` (not published to `localhost`); both scripts check it automatically via `docker exec`. On Windows, run `bash` commands in **Git Bash** (e.g., `& "C:\Program Files\Git\bin\bash.exe" scripts/seed-demo.sh`) because `C:\WINDOWS\system32\bash.exe` launches WSL. For step-by-step manual requests, open [`requests/demo-flow.http`](requests/demo-flow.http) in VS Code REST Client or IntelliJ HTTP Client.
+
+<!-- Uncomment after capturing screenshots:
+![End-to-end demo](docs/images/demo.gif)
+![Swagger UI](docs/images/swagger-ui.png)
+-->
+
 ## Performance & Load Testing (k6 + Kubernetes HPA)
 
 Validated end-to-end throughput, latency SLAs, rate-limiting, and autoscaling under concurrent load on Kubernetes (`100` indexed products, HPA `1→4`):

@@ -41,3 +41,4 @@ application-local.yml
 *.key
 application-local.yaml
 k8s/02-secret.yaml
+scripts/.demo-admin.env

@@ -1,0 +1,81 @@
+@gateway = http://localhost:8080
+@core = http://localhost:8081
+@email = demo.buyer@ecommerce.local
+@password = DemoBuyer!12345
+
+### 1. Health checks (Core, Notification, Payment)
+# Note: api-gateway exposes /actuator on internal port 8084 (not published to localhost).
+GET {{core}}/actuator/health
+
+###
+GET http://localhost:8082/actuator/health
+
+###
+GET http://localhost:8083/actuator/health
+
+### 2. Register demo buyer (run once; skip if already registered)
+POST {{gateway}}/api/v1/auth/register
+Content-Type: application/json
+
+{
+  "firstName": "Demo",
+  "lastName": "Buyer",
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### 3. Authenticate and capture JWT
+# @name login
+POST {{gateway}}/api/v1/auth/authenticate
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+###
+@token = {{login.response.body.token}}
+
+### 4. Search seeded products via Elasticsearch
+# @name search
+GET {{gateway}}/api/v1/products/search?keyword=DEMO
+Authorization: Bearer {{token}}
+
+###
+@productId = {{search.response.body.content[0].id}}
+
+### 5. Get product detail
+GET {{gateway}}/api/v1/products/{{productId}}
+Authorization: Bearer {{token}}
+
+### 6. Add item to cart
+POST {{gateway}}/api/v1/cart/items
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "productId": {{productId}},
+  "quantity": 1
+}
+
+### 7. View cart
+GET {{gateway}}/api/v1/cart
+Authorization: Bearer {{token}}
+
+### 8. Create order (change Idempotency-Key for each new order)
+# @name createOrder
+POST {{gateway}}/api/v1/orders
+Authorization: Bearer {{token}}
+Idempotency-Key: demo-flow-order-001
+
+###
+@orderId = {{createOrder.response.body.id}}
+
+### 9. Poll order status (PENDING -> COMPLETED)
+GET {{gateway}}/api/v1/orders/{{orderId}}
+Authorization: Bearer {{token}}
+
+### 10. List my orders
+GET {{gateway}}/api/v1/orders
+Authorization: Bearer {{token}}
