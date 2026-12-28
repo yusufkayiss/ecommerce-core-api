@@ -142,8 +142,8 @@ git clone https://github.com/yusufkayiss/payment-service.git ../payment-service
 git clone https://github.com/yusufkayiss/notification-service.git ../notification-service
 
 # 2. .env dosyasını oluşturun ve tüm CHANGE_ME_* yer tutucularını değiştirin
-#    (JWT_SECRET_KEY en az 256-bit / 64 hex karakter olmalıdır, ör. `openssl rand -hex 32`;
-#     DB, RabbitMQ ve Grafana şifreleri için `openssl rand -hex 12` kullanabilirsiniz)
+#    (JWT_SECRET_KEY en az 256-bit / 64 hex karakter olmalıdır, ör. openssl rand -hex 32;
+#     DB, RabbitMQ ve Grafana şifreleri için openssl rand -hex 12 kullanabilirsiniz)
 cp .env.example .env
 
 # 3. Tüm servisleri derleyin ve ayağa kaldırın

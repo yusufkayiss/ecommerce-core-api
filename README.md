@@ -144,8 +144,8 @@ git clone https://github.com/yusufkayiss/payment-service.git ../payment-service
 git clone https://github.com/yusufkayiss/notification-service.git ../notification-service
 
 # 2. Create .env and replace all CHANGE_ME_* placeholders
-#    (JWT_SECRET_KEY must be >= 256-bit / 64 hex chars, e.g. `openssl rand -hex 32`;
-#     use `openssl rand -hex 12` for the DB, RabbitMQ, and Grafana passwords)
+#    (JWT_SECRET_KEY must be >= 256-bit / 64 hex chars, e.g. openssl rand -hex 32;
+#     use openssl rand -hex 12 for the DB, RabbitMQ, and Grafana passwords)
 cp .env.example .env
 
 # 3. Build and start the full stack
