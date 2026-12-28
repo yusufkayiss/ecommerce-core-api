@@ -66,7 +66,7 @@ Tüm istemci istekleri **API Gateway** (`http://localhost:8080`) üzerinden yön
 
 - **Swagger UI:** `http://localhost:8081/swagger-ui.html`
 - **OpenAPI Şeması:** `http://localhost:8081/v3/api-docs`
-- **RabbitMQ Yönetim Paneli:** `http://localhost:15672` (`guest` / `guest`)
+- **RabbitMQ Yönetim Paneli:** `http://localhost:15672` (`.env` içindeki `RABBITMQ_USERNAME` / `RABBITMQ_PASSWORD`; `.env.example` varsayılan kullanıcı adı `ecommerce_mq`)
 
 | Alan | Endpoint | Açıklama | Yetki |
 | :--- | :--- | :--- | :---: |
@@ -98,13 +98,21 @@ Tüm istemci istekleri **API Gateway** (`http://localhost:8080`) üzerinden yön
    git clone https://github.com/yusufkayiss/payment-service.git
    ```
 
-2. **Tüm sistemi Docker Compose ile ayağa kaldırın:**
+2. **`.env` dosyasını oluşturun ve `CHANGE_ME_*` yer tutucularını değiştirin:**
    ```bash
    cd ecommerce-core-api
-   docker compose up --build -d
+   cp .env.example .env
    ```
+   `DB_PASSWORD`, `RABBITMQ_PASSWORD`, `GF_SECURITY_ADMIN_PASSWORD` (ör. `openssl rand -hex 12`) ve `JWT_SECRET_KEY` (en az 256-bit / 64 hex karakter, ör. `openssl rand -hex 32`) değerlerini güncelleyin. Windows PowerShell'de `Copy-Item .env.example .env` kullanabilirsiniz.
 
-3. **Çalışan konteynerleri doğrulayın:**
+3. **Tüm sistemi Docker Compose ile ayağa kaldırın:**
+   `BUILDX_BAKE_ENTITLEMENTS_FS=0`, Buildx Bake'in `../` altındaki kardeş build context'lerini okumasına izin verir.
+   ```bash
+   BUILDX_BAKE_ENTITLEMENTS_FS=0 docker compose up --build -d
+   ```
+   *(Windows PowerShell'de önce `$env:BUILDX_BAKE_ENTITLEMENTS_FS = "0"` çalıştırın, ardından `docker compose up --build -d` komutunu verin.)*
+
+4. **Çalışan konteynerleri doğrulayın:**
    ```bash
    docker compose ps
    ```
@@ -117,23 +125,40 @@ Temiz bir volume kurulumundan veya toplu veritabanı aktarımından sonra Elasti
 curl -X POST http://127.0.0.1:8080/api/v1/products/reindex \
   -H "Authorization: Bearer <ADMIN_JWT_TOKEN>"
 ```
+
 ## Hızlı Demo
 
-Tüm mikroservis akışını (`api-gateway` -> `ecommerce-api` -> Outbox -> RabbitMQ -> `payment-service` -> `COMPLETED`) iki dakikadan kısa sürede doğrulayın:
+Temiz bir klon üzerinden tüm mikroservis akışını (`api-gateway` -> `ecommerce-api` -> Outbox -> RabbitMQ -> `payment-service` -> `COMPLETED`) doğrulayın:
 
 ```bash
-# 1. Tüm servisleri derleyin ve ayağa kaldırın
-docker compose up --build -d
+# 1. Kardeş servis repolarını aynı üst klasöre klonlayın
+#    workspace/
+#    ├── ecommerce-core-api/
+#    ├── api-gateway/
+#    ├── payment-service/
+#    └── notification-service/
+git clone https://github.com/yusufkayiss/api-gateway.git ../api-gateway
+git clone https://github.com/yusufkayiss/payment-service.git ../payment-service
+git clone https://github.com/yusufkayiss/notification-service.git ../notification-service
 
-# 2. Demo kategori/ürünleri ekleyin ve Elasticsearch'ü yeniden indeksleyin
+# 2. .env dosyasını oluşturun ve tüm CHANGE_ME_* yer tutucularını değiştirin
+#    (JWT_SECRET_KEY en az 256-bit / 64 hex karakter olmalıdır, ör. `openssl rand -hex 32`;
+#     DB, RabbitMQ ve Grafana şifreleri için `openssl rand -hex 12` kullanabilirsiniz)
+cp .env.example .env
+
+# 3. Tüm servisleri derleyin ve ayağa kaldırın
+#    (BUILDX_BAKE_ENTITLEMENTS_FS=0, Buildx Bake'in ../ altındaki kardeş build context'lerini okumasına izin verir)
+BUILDX_BAKE_ENTITLEMENTS_FS=0 docker compose up --build -d
+
+# 4. Demo kategori/ürünleri ekleyin ve Elasticsearch'ü yeniden indeksleyin
 #    (gitignore'daki scripts/.demo-admin.env dosyasını oluşturur)
 bash scripts/seed-demo.sh
 
-# 3. Uçtan uca duman testini çalıştırın
+# 5. Uçtan uca duman testini çalıştırın
 bash scripts/smoke-test.sh
 ```
 
-> **Notlar:** `api-gateway`, `/actuator/health` endpoint'ini `localhost`'a açılmayan iç `8084` portunda sunar; iki script de bu kontrolü `docker exec` üzerinden otomatik yapar. Windows'ta `C:\WINDOWS\system32\bash.exe` WSL başlattığı için komutları **Git Bash** ile çalıştırın (ör. `& "C:\Program Files\Git\bin\bash.exe" scripts/seed-demo.sh`). Adım adım elle denemek için [`requests/demo-flow.http`](requests/demo-flow.http) dosyasını VS Code REST Client veya IntelliJ HTTP Client ile açabilirsiniz.
+> **Notlar:** `api-gateway`, `/actuator/health` endpoint'ini `localhost`'a açılmayan iç `8084` portunda sunar; iki script de bu kontrolü `docker exec` üzerinden otomatik yapar. Windows PowerShell'de `Copy-Item .env.example .env` komutunu kullanın, `docker compose up --build -d` öncesinde `$env:BUILDX_BAKE_ENTITLEMENTS_FS = "0"` ayarını yapın ve `C:\WINDOWS\system32\bash.exe` WSL başlattığı için `bash` scriptlerini **Git Bash** ile çalıştırın (ör. `& "C:\Program Files\Git\bin\bash.exe" scripts/seed-demo.sh`). Adım adım elle denemek için [`requests/demo-flow.http`](requests/demo-flow.http) dosyasını VS Code REST Client veya IntelliJ HTTP Client ile açabilirsiniz.
 
 ![Uçtan uca demo](docs/images/demo.png)
 ![Swagger UI](docs/images/swagger-ui.png)

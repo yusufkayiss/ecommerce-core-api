@@ -66,7 +66,7 @@ All client requests are routed through the **API Gateway** at `http://localhost:
 
 - **Swagger UI:** `http://localhost:8081/swagger-ui.html`
 - **OpenAPI Spec:** `http://localhost:8081/v3/api-docs`
-- **RabbitMQ Management UI:** `http://localhost:15672` (`guest` / `guest`)
+- **RabbitMQ Management UI:** `http://localhost:15672` (credentials from `.env`: `RABBITMQ_USERNAME` / `RABBITMQ_PASSWORD`; default username in `.env.example` is `ecommerce_mq`)
 
 | Domain | Endpoint | Description | Role |
 | :--- | :--- | :--- | :---: |
@@ -100,13 +100,21 @@ Because `compose.yaml` orchestrates `api-gateway`, `ecommerce-core-api`, `notifi
    git clone https://github.com/yusufkayiss/payment-service.git
    ```
 
-2. **Start the entire stack via Docker Compose:**
+2. **Create `.env` and replace all `CHANGE_ME_*` placeholders:**
    ```bash
    cd ecommerce-core-api
-   docker compose up --build -d
+   cp .env.example .env
    ```
+   Update `DB_PASSWORD`, `RABBITMQ_PASSWORD`, `GF_SECURITY_ADMIN_PASSWORD` (e.g., `openssl rand -hex 12`), and `JWT_SECRET_KEY` (at least 256-bit / 64 hex chars, e.g., `openssl rand -hex 32`). On Windows PowerShell, use `Copy-Item .env.example .env`.
 
-3. **Verify running containers:**
+3. **Start the entire stack via Docker Compose:**
+   `BUILDX_BAKE_ENTITLEMENTS_FS=0` lets Buildx Bake read sibling `../` build contexts.
+   ```bash
+   BUILDX_BAKE_ENTITLEMENTS_FS=0 docker compose up --build -d
+   ```
+   *(On Windows PowerShell, run `$env:BUILDX_BAKE_ENTITLEMENTS_FS = "0"` first, then `docker compose up --build -d`.)*
+
+4. **Verify running containers:**
    ```bash
    docker compose ps
    ```
@@ -119,23 +127,40 @@ After a fresh volume setup or bulk database import, populate the Elasticsearch p
 curl -X POST http://127.0.0.1:8080/api/v1/products/reindex \
   -H "Authorization: Bearer <ADMIN_JWT_TOKEN>"
 ```
+
 ## Quick Demo
 
-Verify the full microservices flow (`api-gateway` -> `ecommerce-api` -> Outbox -> RabbitMQ -> `payment-service` -> `COMPLETED`) in under two minutes:
+Verify the full microservices flow (`api-gateway` -> `ecommerce-api` -> Outbox -> RabbitMQ -> `payment-service` -> `COMPLETED`) from a clean clone:
 
 ```bash
-# 1. Build and start the full stack
-docker compose up --build -d
+# 1. Clone the sibling services into the same parent directory
+#    workspace/
+#    ├── ecommerce-core-api/
+#    ├── api-gateway/
+#    ├── payment-service/
+#    └── notification-service/
+git clone https://github.com/yusufkayiss/api-gateway.git ../api-gateway
+git clone https://github.com/yusufkayiss/payment-service.git ../payment-service
+git clone https://github.com/yusufkayiss/notification-service.git ../notification-service
 
-# 2. Seed demo categories, products, and reindex Elasticsearch
+# 2. Create .env and replace all CHANGE_ME_* placeholders
+#    (JWT_SECRET_KEY must be >= 256-bit / 64 hex chars, e.g. `openssl rand -hex 32`;
+#     use `openssl rand -hex 12` for the DB, RabbitMQ, and Grafana passwords)
+cp .env.example .env
+
+# 3. Build and start the full stack
+#    (BUILDX_BAKE_ENTITLEMENTS_FS=0 lets Buildx Bake read sibling ../ build contexts)
+BUILDX_BAKE_ENTITLEMENTS_FS=0 docker compose up --build -d
+
+# 4. Seed demo categories, products, and reindex Elasticsearch
 #    (creates a gitignored scripts/.demo-admin.env file)
 bash scripts/seed-demo.sh
 
-# 3. Run the end-to-end smoke test
+# 5. Run the end-to-end smoke test
 bash scripts/smoke-test.sh
 ```
 
-> **Notes:** `api-gateway` serves `/actuator/health` on internal port `8084` (not published to `localhost`); both scripts check it automatically via `docker exec`. On Windows, run `bash` commands in **Git Bash** (e.g., `& "C:\Program Files\Git\bin\bash.exe" scripts/seed-demo.sh`) because `C:\WINDOWS\system32\bash.exe` launches WSL. For step-by-step manual requests, open [`requests/demo-flow.http`](requests/demo-flow.http) in VS Code REST Client or IntelliJ HTTP Client.
+> **Notes:** `api-gateway` serves `/actuator/health` on internal port `8084` (not published to `localhost`); both scripts check it automatically via `docker exec`. On Windows PowerShell, use `Copy-Item .env.example .env`, set `$env:BUILDX_BAKE_ENTITLEMENTS_FS = "0"` before running `docker compose up --build -d`, and run `bash` commands in **Git Bash** (e.g., `& "C:\Program Files\Git\bin\bash.exe" scripts/seed-demo.sh`) because `C:\WINDOWS\system32\bash.exe` launches WSL. For step-by-step manual requests, open [`requests/demo-flow.http`](requests/demo-flow.http) in VS Code REST Client or IntelliJ HTTP Client.
 
 ![End-to-end demo](docs/images/demo.png)
 ![Swagger UI](docs/images/swagger-ui.png)
