@@ -1,3 +1,4 @@
+# IntelliJ IDEA HTTP Client flow (requires stack up + bash scripts/seed-demo.sh)
 @gateway = http://localhost:8080
 @core = http://localhost:8081
 @email = demo.buyer@ecommerce.local
@@ -25,7 +26,6 @@ Content-Type: application/json
 }
 
 ### 3. Authenticate and capture JWT
-# @name login
 POST {{gateway}}/api/v1/auth/authenticate
 Content-Type: application/json
 
@@ -34,16 +34,21 @@ Content-Type: application/json
   "password": "{{password}}"
 }
 
-###
-@token = {{login.response.body.token}}
+> {%
+    client.global.set("token", response.body.token);
+%}
 
 ### 4. Search seeded products via Elasticsearch
-# @name search
 GET {{gateway}}/api/v1/products/search?keyword=DEMO
 Authorization: Bearer {{token}}
 
-###
-@productId = {{search.response.body.content[0].id}}
+> {%
+    const items = Array.isArray(response.body) ? response.body : (response.body.content || []);
+    const item = items.find(p => (p.stockQuantity || 0) > 0) || items[0];
+    if (item) {
+        client.global.set("productId", String(item.id));
+    }
+%}
 
 ### 5. Get product detail
 GET {{gateway}}/api/v1/products/{{productId}}
@@ -63,14 +68,14 @@ Content-Type: application/json
 GET {{gateway}}/api/v1/cart
 Authorization: Bearer {{token}}
 
-### 8. Create order (change Idempotency-Key for each new order)
-# @name createOrder
+### 8. Create order (unique Idempotency-Key per run)
 POST {{gateway}}/api/v1/orders
 Authorization: Bearer {{token}}
-Idempotency-Key: demo-flow-order-001
+Idempotency-Key: demo-flow-order-{{$timestamp}}
 
-###
-@orderId = {{createOrder.response.body.id}}
+> {%
+    client.global.set("orderId", String(response.body.id));
+%}
 
 ### 9. Poll order status (PENDING -> COMPLETED)
 GET {{gateway}}/api/v1/orders/{{orderId}}
