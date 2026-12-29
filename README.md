@@ -169,7 +169,7 @@ bash scripts/seed-demo.sh
 bash scripts/smoke-test.sh
 ```
 
-> **Notes:** `api-gateway` serves `/actuator/health` on internal port `8084` (not published to `localhost`); both scripts check it automatically via `docker exec`. On Windows PowerShell, use `Copy-Item .env.example .env`, set `$env:BUILDX_BAKE_ENTITLEMENTS_FS = "0"` before running `docker compose up --build -d`, and run `bash` commands in **Git Bash** (e.g., `& "C:\Program Files\Git\bin\bash.exe" scripts/seed-demo.sh`) because `C:\WINDOWS\system32\bash.exe` launches WSL. For step-by-step manual requests, open [`requests/demo-flow.http`](requests/demo-flow.http) in VS Code REST Client or IntelliJ HTTP Client.
+> **Notes:** `api-gateway` serves `/actuator/health` on internal port `8084` (not published to `localhost`); both scripts check it automatically via `docker exec`. On Windows PowerShell, use `Copy-Item .env.example .env`, set `$env:BUILDX_BAKE_ENTITLEMENTS_FS = "0"` before running `docker compose up --build -d`, and run `bash` commands in **Git Bash** (e.g., `& "C:\Program Files\Git\bin\bash.exe" scripts/seed-demo.sh`) because `C:\WINDOWS\system32\bash.exe` launches WSL. For step-by-step manual requests, open [`requests/demo-flow.http`](requests/demo-flow.http) in IntelliJ HTTP Client.
 
 ![End-to-end demo](docs/images/demo.png)
 ![Swagger UI Demo](docs/images/demo.gif)

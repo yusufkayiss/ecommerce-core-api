@@ -167,7 +167,7 @@ bash scripts/seed-demo.sh
 bash scripts/smoke-test.sh
 ```
 
-> **Notlar:** `api-gateway`, `/actuator/health` endpoint'ini `localhost`'a açılmayan iç `8084` portunda sunar; iki script de bu kontrolü `docker exec` üzerinden otomatik yapar. Windows PowerShell'de `Copy-Item .env.example .env` komutunu kullanın, `docker compose up --build -d` öncesinde `$env:BUILDX_BAKE_ENTITLEMENTS_FS = "0"` ayarını yapın ve `C:\WINDOWS\system32\bash.exe` WSL başlattığı için `bash` scriptlerini **Git Bash** ile çalıştırın (ör. `& "C:\Program Files\Git\bin\bash.exe" scripts/seed-demo.sh`). Adım adım elle denemek için [`requests/demo-flow.http`](requests/demo-flow.http) dosyasını VS Code REST Client veya IntelliJ HTTP Client ile açabilirsiniz.
+> **Notlar:** `api-gateway`, `/actuator/health` endpoint'ini `localhost`'a açılmayan iç `8084` portunda sunar; iki script de bu kontrolü `docker exec` üzerinden otomatik yapar. Windows PowerShell'de `Copy-Item .env.example .env` komutunu kullanın, `docker compose up --build -d` öncesinde `$env:BUILDX_BAKE_ENTITLEMENTS_FS = "0"` ayarını yapın ve `C:\WINDOWS\system32\bash.exe` WSL başlattığı için `bash` scriptlerini **Git Bash** ile çalıştırın (ör. `& "C:\Program Files\Git\bin\bash.exe" scripts/seed-demo.sh`). Adım adım elle denemek için [`requests/demo-flow.http`](requests/demo-flow.http) dosyasını IntelliJ HTTP Client ile açabilirsiniz.
 
 ![Uçtan uca demo](docs/images/demo.png)
 ![Swagger UI Demo](docs/images/demo.gif)
