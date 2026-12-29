@@ -92,10 +92,10 @@ Tüm istemci istekleri **API Gateway** (`http://localhost:8080`) üzerinden yön
 1. **Tüm mikroservis depolarını klonlayın:**
    ```bash
    mkdir ecommerce-platform && cd ecommerce-platform
-   git clone https://github.com/yusufkayiss/api-gateway.git
-   git clone https://github.com/yusufkayiss/ecommerce-core-api.git
-   git clone https://github.com/yusufkayiss/notification-service.git
-   git clone https://github.com/yusufkayiss/payment-service.git
+   git clone [https://github.com/yusufkayiss/api-gateway.git](https://github.com/yusufkayiss/api-gateway.git)
+   git clone [https://github.com/yusufkayiss/ecommerce-core-api.git](https://github.com/yusufkayiss/ecommerce-core-api.git)
+   git clone [https://github.com/yusufkayiss/notification-service.git](https://github.com/yusufkayiss/notification-service.git)
+   git clone [https://github.com/yusufkayiss/payment-service.git](https://github.com/yusufkayiss/payment-service.git)
    ```
 
 2. **`.env` dosyasını oluşturun ve `CHANGE_ME_*` yer tutucularını değiştirin:**
@@ -122,8 +122,17 @@ Tüm istemci istekleri **API Gateway** (`http://localhost:8080`) üzerinden yön
 Temiz bir volume kurulumundan veya toplu veritabanı aktarımından sonra Elasticsearch ürün indeksini doldurmak için `ADMIN` JWT token ile şu isteği gönderin:
 
 ```bash
-curl -X POST http://127.0.0.1:8080/api/v1/products/reindex \
+curl -X POST [http://127.0.0.1:8080/api/v1/products/reindex](http://127.0.0.1:8080/api/v1/products/reindex) \
   -H "Authorization: Bearer <ADMIN_JWT_TOKEN>"
+```
+
+### Sorun Giderme
+
+**PostgreSQL kimlik doğrulama hatası (`28P01`):** Önceki bir çalıştırmadan sonra `.env` içindeki `DB_PASSWORD` değerini değiştirdiyseniz mevcut Postgres volume'u eski şifreyi tutmaya devam eder. Yerel volume'ları sıfırlayın *(mevcut yerel veritabanı verileri silinir)* ve sistemi yeniden başlatın:
+
+```bash
+docker compose down -v
+docker compose up -d
 ```
 
 ## Hızlı Demo
@@ -137,9 +146,9 @@ Temiz bir klon üzerinden tüm mikroservis akışını (`api-gateway` -> `ecomme
 #    ├── api-gateway/
 #    ├── payment-service/
 #    └── notification-service/
-git clone https://github.com/yusufkayiss/api-gateway.git ../api-gateway
-git clone https://github.com/yusufkayiss/payment-service.git ../payment-service
-git clone https://github.com/yusufkayiss/notification-service.git ../notification-service
+git clone [https://github.com/yusufkayiss/api-gateway.git](https://github.com/yusufkayiss/api-gateway.git) ../api-gateway
+git clone [https://github.com/yusufkayiss/payment-service.git](https://github.com/yusufkayiss/payment-service.git) ../payment-service
+git clone [https://github.com/yusufkayiss/notification-service.git](https://github.com/yusufkayiss/notification-service.git) ../notification-service
 
 # 2. .env dosyasını oluşturun ve tüm CHANGE_ME_* yer tutucularını değiştirin
 #    (JWT_SECRET_KEY en az 256-bit / 64 hex karakter olmalıdır, ör. openssl rand -hex 32;
@@ -161,7 +170,7 @@ bash scripts/smoke-test.sh
 > **Notlar:** `api-gateway`, `/actuator/health` endpoint'ini `localhost`'a açılmayan iç `8084` portunda sunar; iki script de bu kontrolü `docker exec` üzerinden otomatik yapar. Windows PowerShell'de `Copy-Item .env.example .env` komutunu kullanın, `docker compose up --build -d` öncesinde `$env:BUILDX_BAKE_ENTITLEMENTS_FS = "0"` ayarını yapın ve `C:\WINDOWS\system32\bash.exe` WSL başlattığı için `bash` scriptlerini **Git Bash** ile çalıştırın (ör. `& "C:\Program Files\Git\bin\bash.exe" scripts/seed-demo.sh`). Adım adım elle denemek için [`requests/demo-flow.http`](requests/demo-flow.http) dosyasını VS Code REST Client veya IntelliJ HTTP Client ile açabilirsiniz.
 
 ![Uçtan uca demo](docs/images/demo.png)
-![Swagger UI](docs/images/swagger-ui.png)
+![Swagger UI Demo](docs/images/demo.gif)
 
 ## Performans, Yük & Stres Testleri (k6 + Kubernetes HPA)
 

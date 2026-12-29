@@ -94,10 +94,10 @@ Because `compose.yaml` orchestrates `api-gateway`, `ecommerce-core-api`, `notifi
 1. **Clone all microservice repositories:**
    ```bash
    mkdir ecommerce-platform && cd ecommerce-platform
-   git clone https://github.com/yusufkayiss/api-gateway.git
-   git clone https://github.com/yusufkayiss/ecommerce-core-api.git
-   git clone https://github.com/yusufkayiss/notification-service.git
-   git clone https://github.com/yusufkayiss/payment-service.git
+   git clone [https://github.com/yusufkayiss/api-gateway.git](https://github.com/yusufkayiss/api-gateway.git)
+   git clone [https://github.com/yusufkayiss/ecommerce-core-api.git](https://github.com/yusufkayiss/ecommerce-core-api.git)
+   git clone [https://github.com/yusufkayiss/notification-service.git](https://github.com/yusufkayiss/notification-service.git)
+   git clone [https://github.com/yusufkayiss/payment-service.git](https://github.com/yusufkayiss/payment-service.git)
    ```
 
 2. **Create `.env` and replace all `CHANGE_ME_*` placeholders:**
@@ -124,8 +124,17 @@ Because `compose.yaml` orchestrates `api-gateway`, `ecommerce-core-api`, `notifi
 After a fresh volume setup or bulk database import, populate the Elasticsearch product index using an `ADMIN` JWT token:
 
 ```bash
-curl -X POST http://127.0.0.1:8080/api/v1/products/reindex \
+curl -X POST [http://127.0.0.1:8080/api/v1/products/reindex](http://127.0.0.1:8080/api/v1/products/reindex) \
   -H "Authorization: Bearer <ADMIN_JWT_TOKEN>"
+```
+
+### Troubleshooting
+
+**PostgreSQL authentication failed (`28P01`):** If you change `DB_PASSWORD` in `.env` after a previous run, the existing Postgres volume still keeps the old password. Reset the local volumes *(this deletes existing local database data)* and start the stack again:
+
+```bash
+docker compose down -v
+docker compose up -d
 ```
 
 ## Quick Demo
@@ -139,9 +148,9 @@ Verify the full microservices flow (`api-gateway` -> `ecommerce-api` -> Outbox -
 #    ├── api-gateway/
 #    ├── payment-service/
 #    └── notification-service/
-git clone https://github.com/yusufkayiss/api-gateway.git ../api-gateway
-git clone https://github.com/yusufkayiss/payment-service.git ../payment-service
-git clone https://github.com/yusufkayiss/notification-service.git ../notification-service
+git clone [https://github.com/yusufkayiss/api-gateway.git](https://github.com/yusufkayiss/api-gateway.git) ../api-gateway
+git clone [https://github.com/yusufkayiss/payment-service.git](https://github.com/yusufkayiss/payment-service.git) ../payment-service
+git clone [https://github.com/yusufkayiss/notification-service.git](https://github.com/yusufkayiss/notification-service.git) ../notification-service
 
 # 2. Create .env and replace all CHANGE_ME_* placeholders
 #    (JWT_SECRET_KEY must be >= 256-bit / 64 hex chars, e.g. openssl rand -hex 32;
@@ -163,7 +172,7 @@ bash scripts/smoke-test.sh
 > **Notes:** `api-gateway` serves `/actuator/health` on internal port `8084` (not published to `localhost`); both scripts check it automatically via `docker exec`. On Windows PowerShell, use `Copy-Item .env.example .env`, set `$env:BUILDX_BAKE_ENTITLEMENTS_FS = "0"` before running `docker compose up --build -d`, and run `bash` commands in **Git Bash** (e.g., `& "C:\Program Files\Git\bin\bash.exe" scripts/seed-demo.sh`) because `C:\WINDOWS\system32\bash.exe` launches WSL. For step-by-step manual requests, open [`requests/demo-flow.http`](requests/demo-flow.http) in VS Code REST Client or IntelliJ HTTP Client.
 
 ![End-to-end demo](docs/images/demo.png)
-![Swagger UI](docs/images/swagger-ui.png)
+![Swagger UI Demo](docs/images/demo.gif)
 
 ## Performance & Load Testing (k6 + Kubernetes HPA)
 
