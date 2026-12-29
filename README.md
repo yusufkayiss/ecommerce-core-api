@@ -94,10 +94,10 @@ Because `compose.yaml` orchestrates `api-gateway`, `ecommerce-core-api`, `notifi
 1. **Clone all microservice repositories:**
    ```bash
    mkdir ecommerce-platform && cd ecommerce-platform
-   git clone [https://github.com/yusufkayiss/api-gateway.git](https://github.com/yusufkayiss/api-gateway.git)
-   git clone [https://github.com/yusufkayiss/ecommerce-core-api.git](https://github.com/yusufkayiss/ecommerce-core-api.git)
-   git clone [https://github.com/yusufkayiss/notification-service.git](https://github.com/yusufkayiss/notification-service.git)
-   git clone [https://github.com/yusufkayiss/payment-service.git](https://github.com/yusufkayiss/payment-service.git)
+   git clone https://github.com/yusufkayiss/api-gateway.git
+   git clone https://github.com/yusufkayiss/ecommerce-core-api.git
+   git clone https://github.com/yusufkayiss/notification-service.git
+   git clone https://github.com/yusufkayiss/payment-service.git
    ```
 
 2. **Create `.env` and replace all `CHANGE_ME_*` placeholders:**
@@ -124,7 +124,7 @@ Because `compose.yaml` orchestrates `api-gateway`, `ecommerce-core-api`, `notifi
 After a fresh volume setup or bulk database import, populate the Elasticsearch product index using an `ADMIN` JWT token:
 
 ```bash
-curl -X POST [http://127.0.0.1:8080/api/v1/products/reindex](http://127.0.0.1:8080/api/v1/products/reindex) \
+curl -X POST http://127.0.0.1:8080/api/v1/products/reindex \
   -H "Authorization: Bearer <ADMIN_JWT_TOKEN>"
 ```
 
@@ -148,9 +148,9 @@ Verify the full microservices flow (`api-gateway` -> `ecommerce-api` -> Outbox -
 #    ├── api-gateway/
 #    ├── payment-service/
 #    └── notification-service/
-git clone [https://github.com/yusufkayiss/api-gateway.git](https://github.com/yusufkayiss/api-gateway.git) ../api-gateway
-git clone [https://github.com/yusufkayiss/payment-service.git](https://github.com/yusufkayiss/payment-service.git) ../payment-service
-git clone [https://github.com/yusufkayiss/notification-service.git](https://github.com/yusufkayiss/notification-service.git) ../notification-service
+git clone https://github.com/yusufkayiss/api-gateway.git ../api-gateway
+git clone https://github.com/yusufkayiss/payment-service.git ../payment-service
+git clone https://github.com/yusufkayiss/notification-service.git ../notification-service
 
 # 2. Create .env and replace all CHANGE_ME_* placeholders
 #    (JWT_SECRET_KEY must be >= 256-bit / 64 hex chars, e.g. openssl rand -hex 32;

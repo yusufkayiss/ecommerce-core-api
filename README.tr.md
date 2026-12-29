@@ -92,10 +92,10 @@ Tüm istemci istekleri **API Gateway** (`http://localhost:8080`) üzerinden yön
 1. **Tüm mikroservis depolarını klonlayın:**
    ```bash
    mkdir ecommerce-platform && cd ecommerce-platform
-   git clone [https://github.com/yusufkayiss/api-gateway.git](https://github.com/yusufkayiss/api-gateway.git)
-   git clone [https://github.com/yusufkayiss/ecommerce-core-api.git](https://github.com/yusufkayiss/ecommerce-core-api.git)
-   git clone [https://github.com/yusufkayiss/notification-service.git](https://github.com/yusufkayiss/notification-service.git)
-   git clone [https://github.com/yusufkayiss/payment-service.git](https://github.com/yusufkayiss/payment-service.git)
+   git clone https://github.com/yusufkayiss/api-gateway.git
+   git clone https://github.com/yusufkayiss/ecommerce-core-api.git
+   git clone https://github.com/yusufkayiss/notification-service.git
+   git clone https://github.com/yusufkayiss/payment-service.git
    ```
 
 2. **`.env` dosyasını oluşturun ve `CHANGE_ME_*` yer tutucularını değiştirin:**
@@ -122,7 +122,7 @@ Tüm istemci istekleri **API Gateway** (`http://localhost:8080`) üzerinden yön
 Temiz bir volume kurulumundan veya toplu veritabanı aktarımından sonra Elasticsearch ürün indeksini doldurmak için `ADMIN` JWT token ile şu isteği gönderin:
 
 ```bash
-curl -X POST [http://127.0.0.1:8080/api/v1/products/reindex](http://127.0.0.1:8080/api/v1/products/reindex) \
+curl -X POST http://127.0.0.1:8080/api/v1/products/reindex \
   -H "Authorization: Bearer <ADMIN_JWT_TOKEN>"
 ```
 
@@ -146,9 +146,9 @@ Temiz bir klon üzerinden tüm mikroservis akışını (`api-gateway` -> `ecomme
 #    ├── api-gateway/
 #    ├── payment-service/
 #    └── notification-service/
-git clone [https://github.com/yusufkayiss/api-gateway.git](https://github.com/yusufkayiss/api-gateway.git) ../api-gateway
-git clone [https://github.com/yusufkayiss/payment-service.git](https://github.com/yusufkayiss/payment-service.git) ../payment-service
-git clone [https://github.com/yusufkayiss/notification-service.git](https://github.com/yusufkayiss/notification-service.git) ../notification-service
+git clone https://github.com/yusufkayiss/api-gateway.git ../api-gateway
+git clone https://github.com/yusufkayiss/payment-service.git ../payment-service
+git clone https://github.com/yusufkayiss/notification-service.git ../notification-service
 
 # 2. .env dosyasını oluşturun ve tüm CHANGE_ME_* yer tutucularını değiştirin
 #    (JWT_SECRET_KEY en az 256-bit / 64 hex karakter olmalıdır, ör. openssl rand -hex 32;
